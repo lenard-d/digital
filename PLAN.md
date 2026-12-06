@@ -61,20 +61,20 @@ flowchart LR
 - Do not change core behavior. Core changes are allowed only to make code reusable without Swing, and the upstream tests must stay green.
 - Keep the GPL-3.0 license and the copyright notices of Helmut Neemann.
 
-## Bridge for editors not yet rebuilt
+## Bridge for external tools
 
-Some rarely used editors are not rebuilt in the new interface yet: the state machine editor,
-the truth table editor, the expression dialog, input ordering and a few special edit functions.
-Digital Next opens Digital's own window for them in a separate process (`ClassicWindow`).
-The bridge keeps feature parity while these editors move to the new interface one by one.
-`FEATURES.md` marks each of them as "Brücke".
+Two functions connect Digital to external programs: the toolchain integration (FPGA tools such as
+BASYS3) and the remote port used by Digital's assembler. Digital Next opens Digital's own window
+for them in a separate process (`ClassicWindow`). All editors (truth table, state machine,
+expressions, ordering, pin numbering, test case recording) are part of the new interface.
 
-## Status (2026-12-06)
+## Status (2026-12-06, second round)
 
 | Measure | Result |
 |---|---|
-| Feature matrix | 130 rows: 60 same, 42 better, 19 bridge, 9 missing with a reason |
-| Upstream tests | 830 of 830 pass (824 upstream, 6 new), checkstyle clean |
+| Feature matrix | 140 rows: 67 same, 71 better, 2 bridge, 0 missing |
+| Tests | 836 of 836 pass (upstream suite plus 11 sidecar tests and 1 compatibility test), checkstyle clean |
+| UI tests | 7 Playwright tests in Electron, run off screen |
 | File compatibility | Byte-identical saves for all example and test circuits (`CompatibilityTest`); same v0.31 test results for 330 examples and 9 own circuits after saving with Digital Next (`compat-check.sh`) |
-| macOS app | `~/Applications/Digital Next.app`, `de.lenard.digitalnext`, ad-hoc signed, bundled Java 25 runtime, `.dig` association |
+| macOS app | `~/Applications/Digital Next.app`, `de.lenard.digitalnext`, ad-hoc signed, bundled Java 25 runtime, `.dig` association, PDF manual |
 | Linux | AppImage and `.deb` built on macOS with a bundled Linux Temurin JRE; not run on Linux |

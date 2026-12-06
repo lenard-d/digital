@@ -15,6 +15,8 @@ Alle Bilder zeigen dieselbe Schaltung ([docs/demo/Mehrheit.dig](docs/demo/Mehrhe
 | Export | ![](docs/screenshots/before/5-export.png) | ![](docs/screenshots/after/5-export.png) |
 | Dunkelmodus | (nur schwarzes Farbschema der Fläche) | ![](docs/screenshots/after/2-simulate-dark.png) |
 | Start ohne Datei | Tutorial-Dialog | ![](docs/screenshots/after/0-start.png) |
+| Endlicher Automat | eigenes Swing-Fenster | ![](docs/screenshots/after/6-fsm.png) |
+| Wahrheitstabelle bearbeiten | eigenes Swing-Fenster | ![](docs/screenshots/after/7-table-editor.png) |
 
 ## Was sich für die Nutzerin oder den Nutzer ändert
 
