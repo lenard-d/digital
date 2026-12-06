@@ -1,0 +1,62 @@
+appId: de.lenard.digitalnext
+productName: Digital Next
+copyright: "GPL-3.0. Simulation core: Digital by Helmut Neemann"
+electronLanguages:
+  - de
+  - en
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+fileAssociations:
+  - ext: dig
+    name: Digital Circuit
+    description: Digital circuit
+    role: Editor
+    mimeType: application/x-digital-circuit
+mac:
+  category: public.app-category.education
+  target:
+    - target: dir
+    - target: zip
+  icon: build/icon.icns
+  identity: null
+  hardenedRuntime: false
+  darkModeSupport: true
+  extraResources:
+    - from: resources/sidecar
+      to: sidecar
+    - from: resources/examples
+      to: examples
+    - from: resources/runtime
+      to: runtime
+  extendInfo:
+    NSHighResolutionCapable: true
+    LSMinimumSystemVersion: "12.0"
+linux:
+  category: Education;Electronics
+  target:
+    - target: AppImage
+    - target: deb
+  icon: build/icon.png
+  maintainer: Digital Next contributors
+  synopsis: Digital logic designer and circuit simulator
+  extraResources:
+    - from: resources/sidecar
+      to: sidecar
+    - from: resources/examples
+      to: examples
+    - from: resources/runtime-linux-x64
+      to: runtime
+win:
+  target: nsis
+  extraResources:
+    - from: resources/sidecar
+      to: sidecar
+    - from: resources/examples
+      to: examples
+    - from: resources/runtime-windows-x64
+      to: runtime
+afterPack: scripts/after-pack.cjs

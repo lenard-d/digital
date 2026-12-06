@@ -5,3 +5,6 @@ resources/runtime
 resources/sidecar
 test-results
 playwright-report
+resources/examples
+resources/runtime-*
+build/icon.iconset

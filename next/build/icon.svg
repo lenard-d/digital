@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3142"/>
+      <stop offset="1" stop-color="#11141c"/>
+    </linearGradient>
+    <pattern id="dots" width="64" height="64" patternUnits="userSpaceOnUse" x="16" y="16">
+      <circle cx="4" cy="4" r="4" fill="#ffffff" fill-opacity="0.07"/>
+    </pattern>
+    <filter id="glow" filterUnits="userSpaceOnUse" x="100" y="100" width="824" height="824">
+      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#dots)"/>
+  <rect x="101" y="101" width="822" height="822" rx="185" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>
+  <!-- inputs: one high, one low -->
+  <path d="M220 420 H420" stroke="#3ee07a" stroke-width="40" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M220 604 H420" stroke="#1d7a3d" stroke-width="40" stroke-linecap="round"/>
+  <!-- AND gate -->
+  <path d="M420 330 H560 A182 182 0 0 1 560 694 H420 Z" fill="#f4f6fb" />
+  <!-- output -->
+  <path d="M742 512 H804" stroke="#1d7a3d" stroke-width="40" stroke-linecap="round"/>
+  <circle cx="220" cy="420" r="34" fill="#3ee07a" filter="url(#glow)"/>
+  <circle cx="220" cy="604" r="34" fill="#1d7a3d"/>
+</svg>

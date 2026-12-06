@@ -8,7 +8,8 @@ import { resolve } from 'node:path'
 
 const [outDir = 'shots', ...steps] = process.argv.slice(2)
 mkdirSync(outDir, { recursive: true })
-const app = await electron.launch({ args: ['.'], env: { ...process.env, DN_BACKGROUND: '1' } })
+const app = await electron.launch({
+  ...(process.env.DN_APP ? { executablePath: process.env.DN_APP, args: [] } : { args: ['.'] }), env: { ...process.env, DN_BACKGROUND: '1' } })
 const win = await app.firstWindow()
 app.process().stderr?.on('data', (d) => process.env.DN_DEBUG && process.stderr.write(d))
 win.on('console', (m) => process.env.DN_DEBUG && console.log('[renderer]', m.text()))
