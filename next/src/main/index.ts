@@ -269,11 +269,11 @@ function registerIpc(): void {
     }
   })
 
-  ipcMain.handle('dialog:open', async (_e, opts: { title?: string; filters?: Electron.FileFilter[]; defaultPath?: string }) => {
+  ipcMain.handle('dialog:open', async (_e, opts: { title?: string; filters?: Electron.FileFilter[]; defaultPath?: string; directory?: boolean }) => {
     const r = await dialog.showOpenDialog(mainWindow!, {
       title: opts?.title,
       defaultPath: opts?.defaultPath,
-      properties: ['openFile', 'multiSelections'],
+      properties: opts?.directory ? ['openDirectory'] : ['openFile', 'multiSelections'],
       filters: opts?.filters ?? [{ name: 'Digital', extensions: ['dig'] }],
     })
     return r.canceled ? [] : r.filePaths

@@ -178,6 +178,7 @@ export async function startSim(micro = false): Promise<void> {
   applyFrame(r)
   // Circuits with a terminal or keyboard show their panel right away.
   if (r.io && r.io.length > 0) useStore.setState({ panelOpen: true, panelTab: 'io' })
+  else if (r.displays && r.displays.length > 0) useStore.setState({ panelOpen: true, panelTab: 'displays' })
 }
 
 export async function stopSim(docId = activeDoc()?.id): Promise<void> {

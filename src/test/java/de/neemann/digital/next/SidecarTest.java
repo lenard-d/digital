@@ -235,6 +235,45 @@ public class SidecarTest extends TestCase {
         assertTrue(s.getBoolean("canUndo"));
     }
 
+    public void testLedMatrixReachesDisplayPanel() {
+        int doc = call("doc.new", p()).getInt("docId");
+        JSONObject s = call("doc.insertElement", p("docId", doc, "name", "LedMatrix", "x", 400, "y", 0));
+        JSONArray pins = s.getJSONArray("elements").getJSONObject(0).getJSONArray("pins");
+        for (int i = 0; i < pins.length(); i++) {
+            JSONArray pin = pins.getJSONArray(i);
+            int x = pin.getInt(0) - 100;
+            int y = pin.getInt(1);
+            call("doc.insertElement", p("docId", doc, "name", "In", "x", x, "y", y, "attrs", p("Bits", i == 0 ? 8 : 3)));
+            call("doc.insertWires", p("docId", doc, "points", new JSONArray().put(new JSONArray().put(x).put(y)).put(new JSONArray().put(pin.getInt(0)).put(y))));
+        }
+        JSONObject f = call("sim.start", p("docId", doc));
+        assertTrue(f.toString(), f.has("displays"));
+        call("sim.setValue", p("docId", doc, "element", 1, "value", "255"));
+        JSONObject f2 = call("sim.step", p("docId", doc));
+        assertTrue(f2.toString(), f2.has("displays"));
+        String d = f2.getJSONArray("displays").toString();
+        assertTrue(d, d.contains("\"ff\""));
+        call("sim.stop", p("docId", doc));
+    }
+
+    public void testZipViewsAndFolderTests() throws Exception {
+        File f = findAnyWithTests();
+        int doc = call("doc.open", p("path", f.getPath())).getInt("docId");
+        File zip = File.createTempFile("next", ".zip");
+        call("export.zip", p("docId", doc, "path", zip.getPath()));
+        assertTrue(zip.length() > 100);
+        zip.delete();
+
+        call("view.set", p("docId", doc, "index", 3, "scale", 2.0, "x", 10, "y", 20));
+        JSONArray views = call("view.get", p("docId", doc)).getJSONArray("views");
+        assertEquals(2.0, views.getJSONObject(3).getDouble("scale"), 1e-9);
+        assertTrue(views.isNull(4));
+
+        File dir = new File(Resources.getRoot(), "dig/test/vhdl");
+        JSONArray files = call("test.folder", p("folder", dir.getPath())).getJSONArray("files");
+        assertTrue(files.length() > 0);
+    }
+
     private static File findAnyWithTests() throws Exception {
         File dir = new File(Resources.getRoot(), "dig/test");
         File[] files = dir.listFiles((d, n) -> n.endsWith(".dig"));

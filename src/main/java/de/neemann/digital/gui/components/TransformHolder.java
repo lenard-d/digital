@@ -13,11 +13,19 @@ import java.awt.geom.AffineTransform;
 public class TransformHolder {
     private final double[] matrix = new double[6];
 
-    TransformHolder() {
+    /**
+     * Creates an identity transform
+     */
+    public TransformHolder() {
         this(new AffineTransform());
     }
 
-    TransformHolder(AffineTransform transform) {
+    /**
+     * Stores the given transform
+     *
+     * @param transform the transform
+     */
+    public TransformHolder(AffineTransform transform) {
         transform.getMatrix(matrix);
     }
 
@@ -28,7 +36,10 @@ public class TransformHolder {
         return createAffineTransform().isIdentity();
     }
 
-    AffineTransform createAffineTransform() {
+    /**
+     * @return a new transform with the stored values
+     */
+    public AffineTransform createAffineTransform() {
         return new AffineTransform(matrix);
     }
 }

@@ -359,6 +359,8 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
               if (!g.moved) {
                 const r = (await simCall('sim.mouse', { type: 'click', x: Math.round(g.world.x), y: Math.round(g.world.y), sx: base.sx, sy: base.sy })) as { editValue?: EditValue } | null
                 if (r?.editValue) setEditValue(r.editValue)
+                const m = (r as { memory?: { element: number } } | null)?.memory
+                if (m) useStore.setState({ memoryOf: m.element })
               }
             })(),
           )

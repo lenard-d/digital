@@ -71,6 +71,7 @@ public class ScopeTrigger extends Node implements Element {
     private GraphDialog graphDialog;
     private boolean wasTrigger;
     private ScopeModelStateObserver scopeModelStateObserver;
+    private Runnable displayListener;
 
     /**
      * Creates a new instance
@@ -142,6 +143,30 @@ public class ScopeTrigger extends Node implements Element {
         return new ValueTable(names).setMaxSize(maxSize);
     }
 
+    /**
+     * Sets a listener that is called instead of opening a window when a sample is recorded.
+     * Used by Digital Next, which shows the samples in its own panel.
+     *
+     * @param displayListener the listener, null to use the window
+     */
+    public void setDisplayListener(Runnable displayListener) {
+        this.displayListener = displayListener;
+    }
+
+    /**
+     * @return the recorded samples, null before the first trigger
+     */
+    public ValueTable getLogData() {
+        return logData;
+    }
+
+    /**
+     * @return the label
+     */
+    public String getLabel() {
+        return label;
+    }
+
     private final AtomicBoolean openPending = new AtomicBoolean();
 
     private final class ScopeModelStateObserver implements ModelStateObserver {
@@ -158,6 +183,10 @@ public class ScopeTrigger extends Node implements Element {
 
                 logData.add(new TestRow(sample));
                 wasTrigger = false;
+                if (displayListener != null) {
+                    displayListener.run();
+                    return;
+                }
 
                 if (graphDialog == null || !graphDialog.isVisible()) {
                     if (openPending.compareAndSet(false, true)) {

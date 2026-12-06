@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { ElementInfo, IoDevice, LibNode, SimFrame, Snapshot, TestResults, WireInfo } from './protocol'
+import type { Display, FolderTestFile, ElementInfo, IoDevice, LibNode, SimFrame, Snapshot, TestResults, WireInfo } from './protocol'
 import type { View } from './canvas/geometry'
 import { appendValues, resetValues } from './panels/values'
 
@@ -28,6 +28,7 @@ export type SimState = {
   ek: string[]
   wk: string[]
   io?: IoDevice[]
+  displays?: Record<number, Display>
 }
 
 export type DocState = {
@@ -41,7 +42,7 @@ export type DocState = {
   library: LibNode | null
 }
 
-export type PanelTab = 'tests' | 'values' | 'io'
+export type PanelTab = 'tests' | 'values' | 'io' | 'displays'
 
 export type Toast = { id: number; text: string; tone: 'info' | 'error'; action?: { label: string; run: () => void } }
 
@@ -65,6 +66,9 @@ type Store = {
   /** Next pin number while the pin numbering mode is active. */
   pinWizard: number | null
   fixtureRows: number
+  /** RAM element shown in the memory view while the simulation runs. */
+  memoryOf: number | null
+  folderTests: { folder: string; files: FolderTestFile[] | null } | null
   helpFor: string | null
   toasts: Toast[]
   recentElements: string[]
@@ -92,6 +96,8 @@ export const useStore = create<Store>((set) => ({
   orderKind: null,
   pinWizard: null,
   fixtureRows: 0,
+  memoryOf: null,
+  folderTests: null,
   helpFor: null,
   toasts: [],
   recentElements: [],
@@ -155,6 +161,7 @@ export function applyFrame(f: SimFrame): void {
       ek: f.ek ?? elements.map((e) => e.k),
       wk: f.wk ?? wires.map((w) => w.k),
       io: f.io ?? prev?.io,
+      displays: f.displays ? { ...(prev?.displays ?? {}), ...Object.fromEntries(f.displays.map((x) => [x.id, x])) } : prev?.displays,
     },
   }))
 }

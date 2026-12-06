@@ -21,6 +21,15 @@ export async function exportImage(kind: 'svg' | 'png' | 'pngLarge'): Promise<voi
   toast(t('exported', path.split(/[\\/]/).pop()!))
 }
 
+export async function exportZip(): Promise<void> {
+  const d = activeDoc()
+  if (!d) return
+  const path = (await dn.saveDialog({ defaultPath: baseName(d.snapshot.file, 'zip'), filters: [{ name: 'ZIP', extensions: ['zip'] }] })) as string | null
+  if (!path) return
+  await core('export.zip', { docId: d.id, path })
+  toast(t('exported', path.split(/[\\/]/).pop()!))
+}
+
 export async function exportHdl(kind: 'vhdl' | 'verilog'): Promise<void> {
   const d = activeDoc()
   if (!d) return

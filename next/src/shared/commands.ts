@@ -16,6 +16,7 @@ export type CommandId =
   | 'truthTable' | 'stats' | 'pathLen' | 'speedTest' | 'fsm' | 'tableEditor' | 'expression' | 'openClassic'
   | 'labelPins' | 'addPrefix' | 'removePrefix' | 'removePinNumbers' | 'pinWizard' | 'powerSupply' | 'restoreFuses'
   | 'orderInputs' | 'orderOutputs' | 'orderMeasurements' | 'inputsToDefault' | 'fixtureRow' | 'fixtureDone'
+  | 'exportZip' | 'runFolderTests'
   | 'shortcuts' | 'componentHelp' | 'welcome'
 
 export type CommandSpec = {
@@ -52,6 +53,7 @@ export const MENUS: MenuSpec[] = [
           { id: 'exportPngLarge', label: 'exportPngLarge' },
           { id: 'exportVhdl', label: 'exportVhdl' },
           { id: 'exportVerilog', label: 'exportVerilog' },
+          { id: 'exportZip', label: 'exportZip' },
         ],
       },
     ],
@@ -127,6 +129,7 @@ export const MENUS: MenuSpec[] = [
       { id: 'fixtureDone', label: 'fixtureDone' },
       'separator',
       { id: 'runTests', label: 'runTests', accelerator: 'CmdOrCtrl+T' },
+      { id: 'runFolderTests', label: 'runFolderTests', accelerator: 'CmdOrCtrl+Shift+T' },
       { id: 'values', label: 'values', accelerator: 'CmdOrCtrl+Shift+M' },
       { id: 'graph', label: 'graph', accelerator: 'CmdOrCtrl+Shift+G' },
     ],

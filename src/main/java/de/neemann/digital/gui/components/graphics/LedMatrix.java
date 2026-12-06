@@ -47,6 +47,8 @@ public class LedMatrix extends Node implements Element {
     private ObservableValue rowDataVal;
     private ObservableValue colAddrVal;
     private LedMatrixDialog ledMatrixDialog;
+    private Runnable displayListener;
+    private volatile int lastCol;
 
     /**
      * create a new instance
@@ -89,9 +91,67 @@ public class LedMatrix extends Node implements Element {
     public void writeOutputs() throws NodeException {
     }
 
+
+    /**
+     * Sets a listener that is called instead of opening a window when the display changes.
+     * Used by Digital Next, which shows the display in its own panel.
+     *
+     * @param displayListener the listener, null to use the window
+     */
+    public void setDisplayListener(Runnable displayListener) {
+        this.displayListener = displayListener;
+    }
+
+    /**
+     * @return the column data, one long per column, bit i is row i
+     */
+    public long[] getData() {
+        return data;
+    }
+
+    /**
+     * @return number of rows
+     */
+    public int getRows() {
+        return dy;
+    }
+
+    /**
+     * @return the LED color
+     */
+    public Color getColor() {
+        return color;
+    }
+
+    /**
+     * @return true if all columns stay lit, false if only the last written column is lit
+     */
+    public boolean isLedPersist() {
+        return ledPersist;
+    }
+
+    /**
+     * @return the column written last
+     */
+    public int getLastCol() {
+        return lastCol;
+    }
+
+    /**
+     * @return the label
+     */
+    public String getLabel() {
+        return label;
+    }
+
     private final AtomicBoolean paintPending = new AtomicBoolean();
 
     private void dataChanged(int colAddr, long rowData) {
+        if (displayListener != null) {
+            lastCol = colAddr;
+            displayListener.run();
+            return;
+        }
         if (paintPending.compareAndSet(false, true)) {
             SwingUtilities.invokeLater(() -> {
                 if (ledMatrixDialog == null || !ledMatrixDialog.isVisible()) {

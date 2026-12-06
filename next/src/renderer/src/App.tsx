@@ -19,12 +19,14 @@ import { SettingsSheet } from './shell/SettingsSheet'
 import { StatsSheet } from './shell/StatsSheet'
 import { OrderSheet } from './shell/OrderSheet'
 import { PromptSheet } from './shell/PromptSheet'
+import { MemorySheet } from './shell/MemorySheet'
+import { FolderTestsSheet } from './shell/FolderTestsSheet'
 import { setLanguage, t } from '../../shared/i18n'
 
 export function App(): React.JSX.Element {
   const doc = useActiveDoc()
   const docs = useStore((s) => s.docs)
-  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, settingsOpen, statsOpen, orderKind, prompt, helpFor, toasts } = useStore()
+  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, settingsOpen, statsOpen, orderKind, prompt, memoryOf, helpFor, toasts } = useStore()
   const [ready, setReady] = useState(false)
   const [dropping, setDropping] = useState(false)
   useMenuSync()
@@ -122,6 +124,8 @@ export function App(): React.JSX.Element {
       {statsOpen && doc && <StatsSheet doc={doc} />}
       {orderKind && doc && <OrderSheet doc={doc} kind={orderKind} />}
       {prompt && <PromptSheet key={prompt.title} />}
+      <FolderTestsSheet />
+      {memoryOf !== null && doc?.sim && <MemorySheet doc={doc} element={memoryOf} />}
       {helpFor !== null && <ComponentHelp name={helpFor} />}
       {dropping && <div className="drop-overlay">{t('dropToOpen')}</div>}
       <div className="toasts" role="status" aria-live="polite">

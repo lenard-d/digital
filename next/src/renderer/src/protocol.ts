@@ -60,9 +60,20 @@ export type SimFrame = {
   rows?: string[][]
   /** Text of Terminal components and pending keys of Keyboard components. */
   io?: IoDevice[]
+  /** Displays that changed since the last frame. */
+  displays?: Display[]
 }
 
 export type IoDevice = { kind: 'terminal' | 'keyboard'; label: string; text: string }
+
+export type Display =
+  | { id: number; kind: 'ledmatrix'; label: string; rows: number; data: string[]; color: string; persist: boolean; lastCol: number }
+  | { id: number; kind: 'image'; label: string; png: string; width: number; height: number }
+  | { id: number; kind: 'scope'; label: string; names: string[]; rows: string[][] }
+
+export type FolderTestFile = { name: string; path: string; status: 'unknown' | 'passed' | 'failed' | 'error'; message: string }
+
+export type Memory = { element: number; label: string; dataBits: number; addrBits: number; size: number; words: string[] }
 
 export type SimError = { docId?: number; error: string; errorElements: number[]; errorWires: number[] }
 

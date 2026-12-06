@@ -7,7 +7,15 @@ package de.neemann.digital.next;
 
 import com.thoughtworks.xstream.XStream;
 import com.thoughtworks.xstream.io.xml.PrettyPrintWriter;
+import de.neemann.digital.core.element.ElementAttributes;
+import de.neemann.digital.core.element.Key;
 import de.neemann.digital.core.element.Keys;
+import de.neemann.digital.draw.library.ElementLibrary;
+import de.neemann.digital.draw.shapes.ShapeFactory;
+import de.neemann.digital.gui.ExportZipAction;
+import de.neemann.digital.gui.components.TransformHolder;
+import de.neemann.digital.gui.components.modification.ModifyCircuitAttributes;
+import de.neemann.digital.testing.FolderTestRunner;
 import de.neemann.digital.core.io.In;
 import de.neemann.digital.core.io.InValue;
 import de.neemann.digital.core.io.Out;
@@ -109,6 +117,41 @@ public final class EditTools {
             return sidecar.snapshot(d);
         });
         handlers.put("edit.powerSupply", p -> new JSONObject().put("text", powerSupply(sidecar.doc(p))));
+        handlers.put("view.get", p -> {
+            DocumentSession d = sidecar.doc(p);
+            JSONArray views = new JSONArray();
+            for (int i = 0; i <= 9; i++) {
+                TransformHolder h = d.getCircuit().getAttributes().get(viewKey(i));
+                java.awt.geom.AffineTransform t = h.createAffineTransform();
+                views.put(h.isIdentity() ? JSONObject.NULL
+                        : new JSONObject().put("scale", t.getScaleX()).put("x", t.getTranslateX()).put("y", t.getTranslateY()));
+            }
+            return new JSONObject().put("views", views);
+        });
+        handlers.put("view.set", p -> {
+            DocumentSession d = sidecar.editable(p);
+            java.awt.geom.AffineTransform t = new java.awt.geom.AffineTransform(p.getDouble("scale"), 0, 0, p.getDouble("scale"), p.getDouble("x"), p.getDouble("y"));
+            ElementAttributes attr = new ElementAttributes(d.getCircuit().getAttributes());
+            attr.set(viewKey(p.getInt("index")), new TransformHolder(t));
+            d.modify(new ModifyCircuitAttributes(attr));
+            return sidecar.snapshot(d);
+        });
+        handlers.put("export.zip", p -> {
+            DocumentSession d = sidecar.doc(p);
+            new ExportZipAction(null).export(new java.io.File(p.getString("path")), d.getCircuit(), d.getLibrary());
+            return null;
+        });
+        handlers.put("test.folder", p -> {
+            FolderTestRunner r = new FolderTestRunner(new java.io.File(p.getString("folder")));
+            ElementLibrary lib = new ElementLibrary();
+            r.startTests((f, row) -> { }, new ShapeFactory(lib), lib);
+            r.waitUntilFinished();
+            JSONArray files = new JSONArray();
+            for (FolderTestRunner.FileToTest f : r.getFiles())
+                files.put(new JSONObject().put("name", f.getName()).put("path", f.getFile().getPath())
+                        .put("status", f.getStatus().name()).put("message", f.getMessage() == null ? "" : f.getMessage()));
+            return new JSONObject().put("files", files);
+        });
         handlers.put("edit.order", p -> {
             DocumentSession d = sidecar.doc(p);
             String kind = p.getString("kind");
@@ -135,6 +178,11 @@ public final class EditTools {
                 d.modify(new Reorder(kind, names, Lang.get(kind.equals("inputs") ? "menu_orderInputs" : "menu_orderOutputs")));
             return sidecar.snapshot(d);
         });
+    }
+
+    /** Digital stores up to ten views of a circuit in the attributes "view0" … "view9". */
+    private static Key<TransformHolder> viewKey(int i) {
+        return new Key<>("view" + i, TransformHolder::new);
     }
 
     private static boolean isIo(VisualElement v) {

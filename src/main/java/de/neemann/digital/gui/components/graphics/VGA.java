@@ -130,6 +130,7 @@ public class VGA extends Node implements Element {
     private SyncDetector hSyncDetection = new SyncDetector();
     private SyncDetector vSyncDetection = new SyncDetector();
     private VGADialog graphicDialog;
+    private Runnable displayListener;
     private String label;
 
     /**
@@ -230,9 +231,38 @@ public class VGA extends Node implements Element {
     public void init(Model model) {
     }
 
+
+    /**
+     * Sets a listener that is called instead of opening a window when the display changes.
+     * Used by Digital Next, which shows the display in its own panel.
+     *
+     * @param displayListener the listener, null to use the window
+     */
+    public void setDisplayListener(Runnable displayListener) {
+        this.displayListener = displayListener;
+    }
+
+    /**
+     * @return the current picture, null before the first frame
+     */
+    public BufferedImage getImage() {
+        return image;
+    }
+
+    /**
+     * @return the label
+     */
+    public String getLabel() {
+        return label;
+    }
+
     private final AtomicBoolean paintPending = new AtomicBoolean();
 
     private void updateGraphic() {
+        if (displayListener != null) {
+            displayListener.run();
+            return;
+        }
         if (paintPending.compareAndSet(false, true)) {
             SwingUtilities.invokeLater(() -> {
                 if (graphicDialog == null || !graphicDialog.isVisible()) {

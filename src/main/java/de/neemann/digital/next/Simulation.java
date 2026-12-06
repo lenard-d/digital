@@ -5,7 +5,10 @@
  */
 package de.neemann.digital.next;
 
+import de.neemann.digital.FileLocator;
 import de.neemann.digital.core.BurnException;
+import de.neemann.digital.gui.ProgramMemoryLoader;
+import java.io.File;
 import de.neemann.digital.core.Model;
 import de.neemann.digital.core.ModelEvent;
 import de.neemann.digital.core.ModelEventType;
@@ -17,6 +20,13 @@ import de.neemann.digital.core.SyncAccess;
 import de.neemann.digital.data.Value;
 import de.neemann.digital.gui.components.CircuitModifierPostClosed;
 import de.neemann.digital.gui.components.OrderMerger;
+import de.neemann.digital.core.memory.DataField;
+import de.neemann.digital.core.memory.RAMInterface;
+import de.neemann.digital.data.ValueTable;
+import de.neemann.digital.gui.components.data.ScopeTrigger;
+import de.neemann.digital.gui.components.graphics.GraphicCard;
+import de.neemann.digital.gui.components.graphics.LedMatrix;
+import de.neemann.digital.gui.components.graphics.VGA;
 import de.neemann.digital.gui.components.terminal.Keyboard;
 import de.neemann.digital.gui.components.terminal.Terminal;
 import de.neemann.digital.gui.components.terminal.TerminalInterface;
@@ -67,6 +77,11 @@ public final class Simulation implements StatusInterface {
     private static final String DOC_ID = "docId";
     /** Characters kept per terminal. Older text scrolls out. */
     private static final int MAX_TERMINAL_CHARS = 20000;
+    /** Images (graphics card, VGA) are encoded as PNG; 150 ms keeps them smooth enough and cheap. */
+    private static final int IMAGE_MS = 150;
+    private static final int MAX_SCOPE_ROWS = 500;
+    /** Words shown in the memory view; larger memories show their start. */
+    private static final int MAX_MEMORY_WORDS = 65536;
 
     private final Sidecar sidecar;
     private final DocumentSession doc;
@@ -87,6 +102,9 @@ public final class Simulation implements StatusInterface {
     private final ArrayList<String[]> pendingRows = new ArrayList<>();
     private boolean sentSignals;
     private final StringBuilder fixture = new StringBuilder();
+    private final ArrayList<Object> displays = new ArrayList<>();
+    private volatile boolean displaysDirty;
+    private long lastImageTime;
     private int fixtureRows;
     private final ArrayList<Modification<Circuit>> postModifications = new ArrayList<>();
     private final java.util.LinkedHashMap<String, StringBuilder> terminals = new java.util.LinkedHashMap<>();
@@ -136,6 +154,10 @@ public final class Simulation implements StatusInterface {
         handlers.put("sim.fixtureRow", p -> new JSONObject().put("rows", sim(sidecar, p).addFixtureRow()));
         handlers.put("sim.fixtureDone", p -> new JSONObject().put("text", sim(sidecar, p).fixtureText()));
         handlers.put("sim.mouse", p -> sim(sidecar, p).mouse(p));
+        handlers.put("sim.memory", p -> {
+            JSONObject m = sim(sidecar, p).memory(p.getInt("element"));
+            return m == null ? JSONObject.NULL : m;
+        });
         handlers.put("sim.setValue", p -> sim(sidecar, p).setValue(p.getInt("element"), p.getString("value")));
         handlers.put("sim.step", p -> sim(sidecar, p).microStep());
         handlers.put("sim.runToBreak", p -> sim(sidecar, p).runToBreak());
@@ -219,8 +241,17 @@ public final class Simulation implements StatusInterface {
             }
         });
 
+        // "Preload program memory at startup", as in Digital's Main
+        if (c.getAttributes().get(Keys.PRELOAD_PROGRAM)) {
+            File romHex = new FileLocator(c.getAttributes().get(Keys.PROGRAM_TO_PRELOAD))
+                    .setLibrary(doc.getLibrary())
+                    .setBaseFile(doc.getFile())
+                    .locate();
+            new ProgramMemoryLoader(romHex, c.getAttributes().get(Keys.BIG_ENDIAN_SETTING)).preInit(model);
+        }
         startRecording(c);
         connectTerminals();
+        connectDisplays();
         model.init();
         if (micro) {
             synchronized (highlighted) {
@@ -320,6 +351,117 @@ public final class Simulation implements StatusInterface {
         }
     }
 
+    /**
+     * Connects display components (LED matrix, graphics card, VGA, scope) to the user interface.
+     */
+    private void connectDisplays() {
+        Runnable changed = () -> {
+            displaysDirty = true;
+            dirty = true;
+        };
+        for (LedMatrix n : model.findNode(LedMatrix.class)) {
+            n.setDisplayListener(changed);
+            displays.add(n);
+        }
+        for (GraphicCard n : model.findNode(GraphicCard.class)) {
+            n.setDisplayListener(changed);
+            displays.add(n);
+        }
+        for (VGA n : model.findNode(VGA.class)) {
+            n.setDisplayListener(changed);
+            displays.add(n);
+        }
+        for (ScopeTrigger n : model.findNode(ScopeTrigger.class)) {
+            n.setDisplayListener(changed);
+            displays.add(n);
+        }
+    }
+
+    /**
+     * Describes all displays. Images are sent at most every {@link #IMAGE_MS} milliseconds.
+     */
+    private JSONArray describeDisplays() {
+        long now = System.currentTimeMillis();
+        boolean images = now - lastImageTime >= IMAGE_MS;
+        if (images)
+            lastImageTime = now;
+        JSONArray arr = new JSONArray();
+        for (int i = 0; i < displays.size(); i++) {
+            Object n = displays.get(i);
+            JSONObject o = new JSONObject().put("id", i);
+            if (n instanceof LedMatrix) {
+                LedMatrix m = (LedMatrix) n;
+                JSONArray data = new JSONArray();
+                for (long l : m.getData())
+                    data.put(Long.toHexString(l));
+                java.awt.Color c = m.getColor();
+                o.put("kind", "ledmatrix").put("label", m.getLabel()).put("rows", m.getRows()).put("data", data)
+                        .put("color", String.format(java.util.Locale.ROOT, "#%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue()))
+                        .put("persist", m.isLedPersist()).put("lastCol", m.getLastCol());
+            } else if (n instanceof GraphicCard || n instanceof VGA) {
+                if (!images)
+                    continue;
+                java.awt.image.BufferedImage img = n instanceof GraphicCard ? ((GraphicCard) n).createImage() : ((VGA) n).getImage();
+                if (img == null)
+                    continue;
+                o.put("kind", "image").put("label", n instanceof GraphicCard ? ((GraphicCard) n).getLabel() : ((VGA) n).getLabel())
+                        .put("png", png(img)).put("width", img.getWidth()).put("height", img.getHeight());
+            } else if (n instanceof ScopeTrigger) {
+                ScopeTrigger st = (ScopeTrigger) n;
+                ValueTable t = st.getLogData();
+                if (t == null)
+                    continue;
+                JSONArray names = new JSONArray();
+                for (int c = 0; c < t.getColumns(); c++)
+                    names.put(t.getColumnName(c));
+                JSONArray rows = new JSONArray();
+                for (int r = Math.max(0, t.getRows() - MAX_SCOPE_ROWS); r < t.getRows(); r++) {
+                    JSONArray row = new JSONArray();
+                    for (int c = 0; c < t.getColumns(); c++)
+                        row.put(t.getValue(r, c).toString());
+                    rows.put(row);
+                }
+                o.put("kind", "scope").put("label", st.getLabel()).put("names", names).put("rows", rows);
+            }
+            arr.put(o);
+        }
+        if (!images)
+            displaysDirty = true; // images still pending
+        return arr;
+    }
+
+    private static String png(java.awt.image.BufferedImage img) {
+        try {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(img, "png", out);
+            return java.util.Base64.getEncoder().encodeToString(out.toByteArray());
+        } catch (java.io.IOException e) {
+            return "";
+        }
+    }
+
+    /**
+     * Describes the memory of a RAM or ROM element for the memory view
+     *
+     * @param index the element index
+     * @return the JSON object, null if the element has no memory
+     */
+    private JSONObject memory(int index) {
+        VisualElement ve = circuit.getElements().get(index);
+        IOState io = ve.getIOState();
+        if (io == null || !(io.getElement() instanceof RAMInterface))
+            return null;
+        RAMInterface ram = (RAMInterface) io.getElement();
+        DataField df = ram.getMemory();
+        JSONArray words = new JSONArray();
+        long[] data = df.getData();
+        int size = Math.min(ram.getSize(), MAX_MEMORY_WORDS);
+        for (int i = 0; i < size; i++)
+            words.put(Long.toHexString(i < data.length ? data[i] : 0));
+        return new JSONObject().put("element", index).put("label", ram.getLabel()).put("dataBits", ram.getDataBits())
+                .put("addrBits", ram.getAddrBits()).put("size", ram.getSize()).put("words", words);
+    }
+
     private Object typeKeys(String label, String text) {
         StringBuilder q = keyboards.get(label);
         if (q == null)
@@ -395,6 +537,11 @@ public final class Simulation implements StatusInterface {
                 bits.put(sig.getValue().getBits());
             }
             f.put("signals", new JSONObject().put("names", names).put("bits", bits));
+        }
+        if (displaysDirty || full) {
+            displaysDirty = false;
+            if (!displays.isEmpty())
+                f.put("displays", describeDisplays());
         }
         if (!terminals.isEmpty() || !keyboards.isEmpty()) {
             JSONArray io = new JSONArray();
@@ -532,7 +679,9 @@ public final class Simulation implements StatusInterface {
                 break;
             case "click":
                 VisualElement ve = interactiveAt(pos);
-                if (ve != null) {
+                if (ve != null && ve.getIOState() != null && ve.getIOState().getElement() instanceof RAMInterface) {
+                    result.put("memory", memory(circuit.getElements().indexOf(ve)));
+                } else if (ve != null) {
                     if (isMultiBitInput(ve)) {
                         result.put("editValue", describeInput(ve));
                     } else {

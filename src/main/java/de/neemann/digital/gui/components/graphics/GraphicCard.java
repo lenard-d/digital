@@ -64,6 +64,8 @@ public class GraphicCard extends Node implements Element, RAMInterface {
     private int addr;
     private boolean lastBank;
     private boolean runningInMainFrame;
+    private Runnable displayListener;
+    private volatile boolean shownBank;
 
     /**
      * Creates a new Graphics instance
@@ -156,9 +158,41 @@ public class GraphicCard extends Node implements Element, RAMInterface {
         return memory;
     }
 
+
+    /**
+     * Sets a listener that is called instead of opening a window when the display changes.
+     * Used by Digital Next, which shows the display in its own panel.
+     *
+     * @param displayListener the listener, null to use the window
+     */
+    public void setDisplayListener(Runnable displayListener) {
+        this.displayListener = displayListener;
+    }
+
+    /**
+     * Paints the visible bank into an image, with the same palette as the window
+     *
+     * @return the image
+     */
+    public java.awt.image.BufferedImage createImage() {
+        GraphicComponent gc = new GraphicComponent(width, height);
+        gc.updateGraphic(memory.getData(), shownBank);
+        gc.setSize(width, height);
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = img.createGraphics();
+        gc.paint(g);
+        g.dispose();
+        return img;
+    }
+
     private final AtomicBoolean paintPending = new AtomicBoolean();
 
     private void updateGraphic(boolean bank) {
+        if (displayListener != null) {
+            shownBank = bank;
+            displayListener.run();
+            return;
+        }
         if (runningInMainFrame) {
             if (paintPending.compareAndSet(false, true)) {
                 SwingUtilities.invokeLater(() -> {

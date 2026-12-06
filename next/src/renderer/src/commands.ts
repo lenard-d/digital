@@ -5,11 +5,11 @@ import {
   runTests, save, selectAll, simCall, startSim, stopSim, undo,
 } from './actions'
 import { activeDoc, toast, useStore } from './store'
-import type { Snapshot } from './protocol'
+import type { FolderTestFile, Snapshot } from './protocol'
 import { t } from '../../shared/i18n'
 import { beginInsert, beginPaste, rotateFloating, useInsert } from './canvas/insert'
 import { core, dn } from './api'
-import { exportImage, exportHdl } from './exporting'
+import { exportImage, exportHdl, exportZip } from './exporting'
 import { GRID } from './canvas/geometry'
 import { isTyping } from './canvas/Canvas'
 
@@ -36,6 +36,17 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'exportPngLarge': return run(exportImage('pngLarge'))
     case 'exportVhdl': return run(exportHdl('vhdl'))
     case 'exportVerilog': return run(exportHdl('verilog'))
+    case 'exportZip': return run(exportZip())
+    case 'runFolderTests':
+      return run(
+        (async () => {
+          const r = (await dn.openDialog({ directory: true })) as string[]
+          if (!r[0]) return
+          st.set({ folderTests: { folder: r[0], files: null } })
+          const res = await core<{ files: FolderTestFile[] }>('test.folder', { folder: r[0] })
+          st.set({ folderTests: { folder: r[0], files: res.files } })
+        })(),
+      )
     case 'undo':
       if (editingText()) return void dn.editText('undo')
       return run(undo())
@@ -197,6 +208,15 @@ function matches(acc: string, e: KeyboardEvent): boolean {
 export function installShortcuts(): () => void {
   const down = (e: KeyboardEvent): void => {
     if (e.defaultPrevented) return
+    if ((e.metaKey || e.ctrlKey) && e.altKey && /^Digit[1-9]$/.test(e.code)) {
+      const d = activeDoc()
+      if (d?.view && !d.sim) {
+        e.preventDefault()
+        const i = Number(e.code.slice(5))
+        run(edit('view.set', { index: i, ...d.view }, d.selection).then(() => toast(t('viewStored', i))))
+      }
+      return
+    }
     if (e.metaKey || e.ctrlKey) {
       const id = commandForKey(e)
       if (!id) return
@@ -221,6 +241,11 @@ export function installShortcuts(): () => void {
       e.preventDefault()
       return
     }
+    if (/^[1-9]$/.test(e.key) && !e.altKey) {
+      run(recallView(d.id, Number(e.key)))
+      e.preventDefault()
+      return
+    }
     if (e.key === 'Backspace' || e.key === 'Delete') runCommand('delete')
     else if (key === 'r' && !e.repeat) runCommand('rotate')
     else if (key === 'l') {
@@ -239,4 +264,11 @@ export function installShortcuts(): () => void {
   }
   window.addEventListener('keydown', down)
   return () => window.removeEventListener('keydown', down)
+}
+
+/** Jumps to a view stored with ⌥⌘digit (Digital stores these in the circuit file). */
+async function recallView(docId: number, i: number): Promise<void> {
+  const r = await core<{ views: ({ scale: number; x: number; y: number } | null)[] }>('view.get', { docId })
+  const v = r.views[i]
+  if (v) useStore.getState().setDoc(docId, () => ({ view: v }))
 }

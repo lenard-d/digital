@@ -1483,3 +1483,41 @@ input.readonly {
   stroke-width: 2.5px;
   vector-effect: non-scaling-stroke;
 }
+.display-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: flex-start;
+}
+.display-image {
+  image-rendering: pixelated;
+  border-radius: var(--radius-sm);
+  background: #000;
+}
+.ledmatrix {
+  background: #111;
+  border-radius: var(--radius-sm);
+}
+.memory-sheet {
+  width: min(760px, calc(100vw - 48px));
+}
+.data-table.memory td.zero {
+  color: var(--fg-faint);
+}
+.data-table.memory th {
+  font-family: var(--font-mono);
+}
+.folder-tests td {
+  text-align: left;
+}
+.folder-tests td.msg {
+  color: var(--fg-muted);
+  white-space: normal;
+}
+.badge-dot.failed,
+.badge-dot.error {
+  background: var(--danger);
+}
+.badge-dot.unknown {
+  background: var(--fg-faint);
+}
