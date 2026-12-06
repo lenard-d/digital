@@ -4,6 +4,7 @@ import { useStore, toast } from '../store'
 import type { AttrsResult } from '../protocol'
 import { AttrEditor } from '../inspector/editors'
 import { t } from '../../../shared/i18n'
+import { applyUiSettings } from './uiSettings'
 
 /** Digital's settings (language, symbols, tool paths ...), stored in ~/.digitalnext.cfg. */
 export function SettingsSheet({ kind = 'settings' }: { kind?: 'settings' | 'svgSettings' }): React.JSX.Element {
@@ -16,6 +17,7 @@ export function SettingsSheet({ kind = 'settings' }: { kind?: 'settings' | 'svgS
   const apply = async (key: string, value: unknown): Promise<void> => {
     const r = await core<{ restart: boolean }>(`${kind}.set`, { values: { [key]: value } })
     if (r.restart) toast(t('settingsRestart'))
+    await applyUiSettings()
     load()
   }
   return (

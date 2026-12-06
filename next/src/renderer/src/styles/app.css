@@ -1642,3 +1642,19 @@ input.readonly {
   color: var(--danger);
   border-color: var(--danger);
 }
+.scheme-editor {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px var(--space-3);
+}
+.scheme-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.scheme-row input[type='color'] {
+  width: 32px;
+  height: 20px;
+  padding: 1px;
+  flex: none;
+}

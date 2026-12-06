@@ -75,6 +75,7 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
   const [editValue, setEditValue] = useState<EditValue | null>(null)
   const floating = useInsert((s) => s.floating)
   const presentation = useStore((s) => s.presentation)
+  const gridSetting = useStore((s) => s.showGrid)
   const setDoc = useStore((s) => s.setDoc)
 
   const sim = doc.sim
@@ -565,7 +566,7 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
 
   const transform = `translate(${view.x} ${view.y}) scale(${view.scale})`
   const gridSize = GRID * view.scale
-  const showGrid = gridSize >= 8
+  const showGrid = gridSize >= 8 && gridSetting
   const errorSet = doc.error
 
   const marquee = gesture.type === 'marquee' ? normBox(gesture.start, gesture.end) : null

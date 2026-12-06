@@ -6,6 +6,11 @@
 package de.neemann.digital.next;
 
 import de.neemann.digital.analyse.TruthTable;
+import de.neemann.digital.analyse.format.TruthTableFormatter;
+import de.neemann.digital.analyse.format.TruthTableFormatterCSV;
+import de.neemann.digital.analyse.format.TruthTableFormatterHex;
+import de.neemann.digital.analyse.format.TruthTableFormatterLaTeX;
+import de.neemann.digital.analyse.format.TruthTableFormatterTestCase;
 import de.neemann.digital.analyse.expression.Expression;
 import de.neemann.digital.analyse.expression.Variable;
 import de.neemann.digital.analyse.expression.NamedExpression;
@@ -106,6 +111,28 @@ public final class Tables {
         handlers.put("table.save", p -> {
             t.get(p).save(new File(p.getString("path")));
             return null;
+        });
+        handlers.put("table.export", p -> {
+            TruthTable tt = t.get(p);
+            TruthTableFormatter f;
+            switch (p.getString("format")) {
+                case "csv":
+                    f = new TruthTableFormatterCSV();
+                    break;
+                case "latex":
+                    f = new TruthTableFormatterLaTeX();
+                    break;
+                case "hex":
+                    f = new TruthTableFormatterHex();
+                    break;
+                default:
+                    f = new TruthTableFormatterTestCase(tt.getModelAnalyzerInfo());
+                    break;
+            }
+            String text = f.format(tt);
+            if (p.has("path"))
+                java.nio.file.Files.write(new File(p.getString("path")).toPath(), text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return new JSONObject().put("text", text);
         });
         handlers.put("table.open", p -> t.add(TruthTable.readFromFile(new File(p.getString("path")))));
         handlers.put("table.createCircuit", p ->

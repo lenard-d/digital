@@ -8,3 +8,4 @@ playwright-report
 resources/examples
 resources/runtime-*
 build/icon.iconset
+resources/docu

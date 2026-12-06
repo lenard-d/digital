@@ -30,6 +30,9 @@ import de.neemann.digital.draw.graphics.Export;
 import de.neemann.digital.draw.graphics.GraphicSVG;
 import de.neemann.digital.draw.graphics.GraphicsImage;
 import de.neemann.digital.draw.graphics.SVGSettings;
+import de.neemann.digital.draw.graphics.ColorKey;
+import de.neemann.digital.draw.graphics.ColorScheme;
+import de.neemann.digital.core.element.Keys;
 import de.neemann.digital.draw.library.ElementLibrary;
 import de.neemann.digital.draw.model.ModelCreator;
 import de.neemann.digital.gui.components.karnaugh.KarnaughMap;
@@ -155,12 +158,14 @@ public final class Features {
             d.getCircuit().clearState();
             return LibraryCatalog.tree(d.getLibrary(), d.getShapeFactory());
         });
+        handlers.put("settings.ui", p -> uiSettings());
         handlers.put("settings.get", p -> new JSONObject()
                 .put("title", Lang.get("menu_editSettings"))
                 .put("attrs", AttributeCodec.describe(Settings.getInstance().getKeys(), Settings.getInstance().getAttributes(), null)));
         handlers.put("settings.set", p -> {
             ElementAttributes modified = new ElementAttributes(Settings.getInstance().getAttributes());
             AttributeCodec.apply(Settings.getInstance().getKeys(), p.getJSONObject("values"), modified);
+            ColorScheme.updateCustomColorScheme(modified);
             boolean restart = Settings.getInstance().requiresRestart(modified);
             Settings.getInstance().getAttributes().getValuesFrom(modified);
             return new JSONObject().put("restart", restart);
@@ -181,6 +186,28 @@ public final class Features {
             new ProcessBuilder(cmd).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.INHERIT).start();
             return null;
         });
+    }
+
+    /**
+     * Settings that change the new interface: color scheme, grid and font scaling.
+     */
+    private static JSONObject uiSettings() {
+        Settings st = Settings.getInstance();
+        ColorScheme.ColorSchemes chosen = st.get(ColorScheme.COLOR_SCHEME);
+        JSONObject colors = new JSONObject();
+        if (chosen != ColorScheme.ColorSchemes.DEFAULT) {
+            ColorScheme cs = chosen.getScheme();
+            for (ColorKey k : ColorKey.values()) {
+                java.awt.Color c = cs.getColor(k);
+                colors.put("--dig-" + k.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'),
+                        String.format(java.util.Locale.ROOT, "rgba(%d,%d,%d,%.3f)", c.getRed(), c.getGreen(), c.getBlue(), c.getAlpha() / 255.0));
+            }
+        }
+        return new JSONObject()
+                .put("colorScheme", chosen.name())
+                .put("colors", colors)
+                .put("grid", st.get(Keys.SETTINGS_GRID))
+                .put("fontScaling", st.get(Keys.SETTINGS_FONT_SCALING));
     }
 
     private static JSONObject runTests(DocumentSession d) throws Exception {

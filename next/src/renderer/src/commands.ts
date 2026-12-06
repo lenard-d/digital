@@ -24,6 +24,7 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
   // Context menu items carry an argument after a colon.
   if (id.startsWith('openPath:')) return run(openPath(id.slice(9)))
   if (id.startsWith('help:')) return st.set({ helpFor: id.slice(5) })
+  if (id.startsWith('tableExport:')) return void window.dispatchEvent(new CustomEvent('dn-table-export', { detail: id.slice(12) }))
   switch (id) {
     case 'new': return run(newDoc())
     case 'open': return run(openDialog())
@@ -172,6 +173,8 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
       return run(core('classic.open', { mode: 'main', ...(d.snapshot.file ? { path: d.snapshot.file } : {}) }).then(() => toast(t('classicOpened'))))
     case 'shortcuts': return st.set({ shortcutsOpen: true })
     case 'componentHelp': return st.set({ helpFor: '' })
+    case 'manual':
+      return run(dn.openManual(st.language).then((ok: boolean) => !ok && toast(t('manualMissing'), 'error')))
     case 'welcome': return st.set({ activeId: null })
     case 'settings': return st.set({ settingsOpen: true })
     case 'about': return st.set({ shortcutsOpen: true })

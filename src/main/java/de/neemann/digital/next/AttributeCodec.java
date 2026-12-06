@@ -12,6 +12,8 @@ import de.neemann.digital.core.element.PinDescription;
 import de.neemann.digital.core.element.Rotation;
 import de.neemann.digital.core.io.InValue;
 import de.neemann.digital.core.memory.DataField;
+import de.neemann.digital.draw.graphics.ColorKey;
+import de.neemann.digital.draw.graphics.ColorScheme;
 import de.neemann.digital.draw.model.InverterConfig;
 import de.neemann.digital.testing.TestCaseDescription;
 import org.json.JSONArray;
@@ -117,6 +119,13 @@ public final class AttributeCodec {
                 o.put("isDefault", c.equals(d));
                 o.put("default", String.format(Locale.ROOT, "#%02x%02x%02x%02x", d.getRed(), d.getGreen(), d.getBlue(), d.getAlpha()));
             }
+        } else if (value instanceof ColorScheme) {
+            ColorScheme cs = (ColorScheme) value;
+            o.put(TYPE, "colorscheme");
+            JSONObject colors = new JSONObject();
+            for (ColorKey k : ColorKey.values())
+                colors.put(k.name(), hex(cs.getColor(k)));
+            o.put(VALUE, colors);
         } else if (value instanceof File) {
             o.put(TYPE, "file");
             o.put(VALUE, ((File) value).getPath());
@@ -210,6 +219,14 @@ public final class AttributeCodec {
             return parseColor(json.toString());
         if (old instanceof File)
             return new File(json.toString());
+        if (old instanceof ColorScheme) {
+            ColorScheme.Builder b = new ColorScheme.Builder((ColorScheme) old);
+            JSONObject colors = (JSONObject) json;
+            for (ColorKey k : ColorKey.values())
+                if (colors.has(k.name()))
+                    b.set(k, parseColor(colors.getString(k.name())));
+            return b.build();
+        }
         if (old instanceof Rotation)
             return new Rotation(((Number) json).intValue());
         if (old instanceof DataField) {
@@ -229,6 +246,10 @@ public final class AttributeCodec {
             return b.build();
         }
         return null;
+    }
+
+    private static String hex(Color c) {
+        return String.format(Locale.ROOT, "#%02x%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue(), c.getAlpha());
     }
 
     private static boolean toBool(Object json) {

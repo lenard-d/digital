@@ -63,6 +63,23 @@ Geprüft wurde mit dem Ablauf aus dem Skill (Kontext, wie ein Nutzer verwenden, 
 | "Der Dunkelmodus greift nicht." | `prefers-color-scheme` folgte `nativeTheme` nicht zuverlässig. | Hauptprozess setzt `data-theme`. | Dunkle Screenshots. |
 | "Automatische Läufe nehmen mir den Fokus." | Test-Fenster wurden kurz aktiviert bzw. im aktiven Space gezeigt. | Testmodus rendert offscreen, Test-Electron ist `LSUIElement`, Java-Tests mit `apple.awt.UIElement`. | Fenster-Zählung während der Tests: 0. |
 
+### Zweite Runde: Probleme aus dem echten Gebrauch
+
+Der erste Stand bestand alle Tests, war aber im Alltag schlecht bedienbar. Die Rückmeldungen zeigen, was automatische Tests nicht gefunden haben:
+
+| Problem (Nutzerworte) | Ursache | Behebung | Test |
+|---|---|---|---|
+| "Wenn ich draufklicke oder ziehe, mache ich nur einen neuen Pfad." | Der Pin-Bereich war in Bildschirmpixeln fest; herausgezoomt deckte er fast das ganze Bauteil. | Im Bauteil gilt nur eine kleine Zone um den Pin; ein ausgewähltes Bauteil verschiebt sich immer; der Zeiger zeigt vorher Verschieben oder Fadenkreuz. | `interaction.spec.ts`: Ziehen bei Zoom 0,4 |
+| "Konstanten lassen sich nicht verschieben." | Die Form der Konstante ist nur der Pin-Punkt; die sichtbare "1" ist Text. | Für solche Bauteile zählt der Textbereich als Körper, wie in Digital. | Konstante ziehen |
+| "Ich kann keine Abzweigung von einer Leitung machen." | Ziehen auf einer Leitung verschob sie. | Ziehen auf einer Leitung zeichnet eine Abzweigung im rechten Winkel; eine ausgewählte Leitung verschiebt sich. Ziel-Pins und -Leitungen werden markiert. | Abzweigung, Simulation zeigt alle Teile "high" |
+| "Pfade um die Ecke sind nicht verbunden." | Leitungen hatten stumpfe Enden; an Ecken blieb eine Kerbe. | Quadratische Linienenden wie in Digitals SVG-Export. | Ecke, beide Schenkel "high" |
+| "Command Z geht nicht." | Kürzel liefen nur über das native Menü und hingen an dessen Zustand. | Alle Kürzel laufen in der Oberfläche; Textfelder behalten ⌘Z/⌘A. | ⌘Z, ⇧⌘Z, ⌘A per Tastatur |
+| "Tab soll zum nächsten Feld springen." | Die Tab-Reihenfolge lief durch über 100 Palettenknöpfe. | Palettenknöpfe sind aus der Tab-Reihenfolge; Suche und ⌘K erreichen alles. | Tab im Eigenschaftenfeld |
+| "Benutzerdefinierte Bauteile haben einen hässlichen gelben Hintergrund." | Digitals Standardfarbe wurde 1:1 übernommen. | Standardfarbe wird zur Design-Farbe; eigene Farben bleiben. | Sichtprüfung |
+| "Die Hintergrundfarbe macht gar nichts." | Sie wirkt nur, wenn die Schaltung als Bauteil benutzt wird. Das war nicht sichtbar. | Vorschau des Bauteil-Symbols über den Schaltungseinstellungen. | Sichtprüfung |
+| "Das × ist nicht zentriert." | Textzeichen auf der Grundlinie. | SVG-Icons. | Sichtprüfung |
+| "Du stiehlst meinen Fokus." | Testläufe zeigten Fenster. | Testmodus rendert offscreen, eigener Datenordner, keine Einzelinstanz-Sperre. | Fenster-Zählung: 0 |
+
 ## Feedback zu ux-craft
 
 Siehe Abschlussbericht. Kurz: Der Skill ist stark für Web-Oberflächen und Gesten, aber für eine Editor-Zeichenfläche (CAD, Schaltplan) fehlen Muster wie Raster-Einrasten, Gummiband-Verbindungen und Werkzeugmodi, und für "automatisierte UI-Prüfung ohne den Nutzer zu stören" gibt es keinen Hinweis.

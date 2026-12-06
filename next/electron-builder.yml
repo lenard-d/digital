@@ -30,6 +30,8 @@ mac:
       to: sidecar
     - from: resources/examples
       to: examples
+    - from: resources/docu
+      to: docu
     - from: resources/runtime
       to: runtime
   extendInfo:
@@ -48,6 +50,8 @@ linux:
       to: sidecar
     - from: resources/examples
       to: examples
+    - from: resources/docu
+      to: docu
     - from: resources/runtime-linux-x64
       to: runtime
 win:
@@ -57,6 +61,8 @@ win:
       to: sidecar
     - from: resources/examples
       to: examples
+    - from: resources/docu
+      to: docu
     - from: resources/runtime-windows-x64
       to: runtime
 afterPack: scripts/after-pack.cjs

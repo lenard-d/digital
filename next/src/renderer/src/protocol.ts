@@ -95,7 +95,7 @@ export type Preview = { svg: string; box: Box; tbox: Box; x: number; y: number; 
 
 export type AttrType =
   | 'bool' | 'int' | 'long' | 'string' | 'text' | 'invalue' | 'color' | 'file' | 'rotation'
-  | 'enum' | 'data' | 'testcase' | 'inverter' | 'unsupported'
+  | 'enum' | 'data' | 'testcase' | 'inverter' | 'colorscheme' | 'unsupported'
 
 export type AttrInfo = {
   key: string

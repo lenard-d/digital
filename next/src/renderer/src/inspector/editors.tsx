@@ -56,6 +56,8 @@ export function AttrEditor({ id, a, onChange }: Props): React.JSX.Element {
       return <FileEditor id={id} a={a} onChange={onChange} />
     case 'inverter':
       return <InverterEditor id={id} a={a} onChange={onChange} />
+    case 'colorscheme':
+      return <SchemeEditor id={id} a={a} onChange={onChange} />
     default:
       return <input id={id} value={String(a.value ?? '')} readOnly className="readonly" />
   }
@@ -239,6 +241,26 @@ function InverterEditor({ id, a, onChange }: Props): React.JSX.Element {
             }}
           />
           {name}
+        </label>
+      ))}
+    </div>
+  )
+}
+
+/** All colors of a custom color scheme, one picker per color key. */
+function SchemeEditor({ id, a, onChange }: Props): React.JSX.Element {
+  const colors = (a.value as Record<string, string>) ?? {}
+  return (
+    <div className="scheme-editor" id={id}>
+      {Object.entries(colors).map(([k, v]) => (
+        <label key={k} className="scheme-row">
+          <input
+            type="color"
+            value={v.slice(0, 7)}
+            disabled={!a.enabled}
+            onChange={(e) => onChange({ ...colors, [k]: e.target.value + v.slice(7, 9) })}
+          />
+          <span className="mono small">{k.toLowerCase().replace(/_/g, ' ')}</span>
         </label>
       ))}
     </div>

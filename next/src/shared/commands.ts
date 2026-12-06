@@ -16,7 +16,7 @@ export type CommandId =
   | 'truthTable' | 'stats' | 'pathLen' | 'speedTest' | 'fsm' | 'tableEditor' | 'expression' | 'openClassic'
   | 'labelPins' | 'addPrefix' | 'removePrefix' | 'removePinNumbers' | 'pinWizard' | 'powerSupply' | 'restoreFuses'
   | 'orderInputs' | 'orderOutputs' | 'orderMeasurements' | 'inputsToDefault' | 'fixtureRow' | 'fixtureDone'
-  | 'exportZip' | 'runFolderTests' | 'svgSettings' | 'reloadLibrary' | 'gifStart' | 'gifStop'
+  | 'exportZip' | 'runFolderTests' | 'svgSettings' | 'reloadLibrary' | 'gifStart' | 'gifStop' | 'manual'
   | 'shortcuts' | 'componentHelp' | 'welcome'
 
 export type CommandSpec = {
@@ -155,6 +155,7 @@ export const MENUS: MenuSpec[] = [
 export const HELP_ITEMS: CommandSpec[] = [
   { id: 'shortcuts', label: 'shortcuts', accelerator: 'CmdOrCtrl+/' },
   { id: 'componentHelp', label: 'componentHelp' },
+  { id: 'manual', label: 'manual' },
   { id: 'welcome', label: 'welcome' },
 ]
 

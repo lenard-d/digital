@@ -232,6 +232,14 @@ function registerIpc(): void {
     }
   })
 
+  ipcMain.handle('app:manual', async (_e, lang: string) => {
+    const dir = app.isPackaged ? join(process.resourcesPath, 'docu') : join(app.getAppPath(), '..', 'target', 'docu')
+    const file = [join(dir, `Documentation_${lang}.pdf`), join(dir, 'Documentation_en.pdf')].find(existsSync)
+    if (!file) return false
+    await shell.openPath(file)
+    return true
+  })
+
   ipcMain.handle('app:info', () => ({
     platform: process.platform,
     version: app.getVersion(),

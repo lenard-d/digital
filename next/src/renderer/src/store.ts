@@ -64,6 +64,7 @@ type Store = {
   shortcutsOpen: boolean
   settingsOpen: boolean
   statsOpen: boolean
+  showGrid: boolean
   svgSettingsOpen: boolean
   /** A one-line question in a sheet, for example the prefix to add. */
   prompt: { title: string; label: string; value: string; onSubmit: (v: string) => void } | null
@@ -99,6 +100,7 @@ export const useStore = create<Store>((set) => ({
   shortcutsOpen: false,
   settingsOpen: false,
   statsOpen: false,
+  showGrid: true,
   svgSettingsOpen: false,
   prompt: null,
   orderKind: null,

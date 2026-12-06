@@ -15,6 +15,7 @@ import { AnalysisView } from './analysis/AnalysisView'
 import { ShortcutsSheet } from './shell/ShortcutsSheet'
 import { ComponentHelp } from './shell/ComponentHelp'
 import { useMenuSync } from './shell/menuSync'
+import { applyUiSettings } from './shell/uiSettings'
 import { SettingsSheet } from './shell/SettingsSheet'
 import { StatsSheet } from './shell/StatsSheet'
 import { OrderSheet } from './shell/OrderSheet'
@@ -67,6 +68,7 @@ export function App(): React.JSX.Element {
       document.documentElement.lang = hello.language
       useStore.setState({ language: hello.language })
       await dn.setLanguage(hello.language)
+      await applyUiSettings()
       for (const p of (await dn.pendingFiles()) as string[]) await openPath(p)
       setReady(true)
     })().catch((e) => {

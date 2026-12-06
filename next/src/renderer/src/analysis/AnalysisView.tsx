@@ -119,6 +119,35 @@ export function AnalysisView({ doc, mode }: { doc: DocState | undefined; mode: S
           <button
             type="button"
             onClick={async () => {
+              const formats = [
+                { f: 'testcase', ext: 'txt', label: t('exportTestcase') },
+                { f: 'csv', ext: 'csv', label: 'CSV' },
+                { f: 'latex', ext: 'tex', label: 'LaTeX' },
+                { f: 'hex', ext: 'hex', label: t('exportHex') },
+              ]
+              const choice = await new Promise<string | null>((resolve) => {
+                const pick = (e: Event): void => {
+                  window.removeEventListener('dn-table-export', pick)
+                  resolve((e as CustomEvent<string>).detail)
+                }
+                window.addEventListener('dn-table-export', pick)
+                void dn.contextMenu(formats.map((x) => ({ id: `tableExport:${x.f}`, label: x.label })))
+                setTimeout(() => {
+                  window.removeEventListener('dn-table-export', pick)
+                  resolve(null)
+                }, 20000)
+              })
+              const fmt = formats.find((x) => x.f === choice)
+              if (!fmt) return
+              const p = (await dn.saveDialog({ defaultPath: `Tabelle.${fmt.ext}`, filters: [{ name: fmt.label, extensions: [fmt.ext] }] })) as string | null
+              if (p) run(core('table.export', { tableId, format: fmt.f, path: p }).then(() => toast(t('exported', p.split(/[\\/]/).pop()!))))
+            }}
+          >
+            {t('export')}
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
               const p = (await dn.saveDialog({ defaultPath: 'Tabelle.tru', filters: [{ name: 'Truth table', extensions: ['tru'] }] })) as string | null
               if (p) run(core('table.save', { tableId, path: p }).then(() => toast(t('savedTo', p.split(/[\\/]/).pop()!))))
             }}

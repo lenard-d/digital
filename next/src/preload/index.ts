@@ -16,6 +16,7 @@ const api = {
   onCloseRequest: (cb: () => void) => on('app:close-request', cb),
   closeOk: () => ipcRenderer.invoke('app:close-ok'),
   info: () => ipcRenderer.invoke('app:info'),
+  openManual: (lang: string) => ipcRenderer.invoke('app:manual', lang),
   pendingFiles: () => ipcRenderer.invoke('app:pending-files'),
   addRecent: (path: string) => ipcRenderer.invoke('app:add-recent', path),
   saveLayout: (layout: Record<string, unknown>) => ipcRenderer.invoke('app:save-layout', layout),
