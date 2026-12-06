@@ -25,6 +25,7 @@ const api = {
   saveDialog: (opts?: unknown) => ipcRenderer.invoke('dialog:save', opts),
   unsavedDialog: (name: string) => ipcRenderer.invoke('dialog:unsaved', name),
   contextMenu: (items: { id: string; label: string; enabled?: boolean }[]) => ipcRenderer.invoke('menu:context', items),
+  editText: (cmd: 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAll') => ipcRenderer.invoke('edit:text', cmd),
   readClipboard: () => ipcRenderer.invoke('clipboard:read'),
   writeClipboard: (text: string) => ipcRenderer.invoke('clipboard:write', text),
   reveal: (path: string) => ipcRenderer.invoke('shell:reveal', path),

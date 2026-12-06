@@ -1271,3 +1271,75 @@ input.readonly {
   white-space: pre-wrap;
   user-select: text;
 }
+/* Cursors tell what a press will do: move a part, draw a wire, or press an input. */
+.canvas.on-item {
+  cursor: move;
+}
+.canvas.is-sim.on-item {
+  cursor: default;
+}
+.canvas.on-pin {
+  cursor: crosshair;
+}
+.canvas.is-moving {
+  cursor: move;
+}
+.icon {
+  display: block;
+  flex: none;
+}
+.chevron-icon {
+  color: var(--fg-muted);
+  transition: transform 120ms ease-out;
+}
+.icon-button,
+.tab-close,
+.tab-new {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}
+.tab-close .x {
+  display: none;
+  place-items: center;
+}
+.tab:hover .tab-close .x,
+.tab.active:not(.modified) .tab-close .x {
+  display: grid;
+}
+.palette-folder,
+.disclosure {
+  gap: 4px;
+  align-items: center;
+  display: flex;
+}
+.symbol-preview {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+  background: var(--bg-canvas);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+.symbol-preview svg {
+  width: 100%;
+  font-family: var(--font-ui);
+}
+.symbol-preview figcaption {
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+}
+.color-editor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.color-editor input[type='color'] {
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  flex: none;
+}
+.color-editor input.themed {
+  opacity: 0.35;
+}

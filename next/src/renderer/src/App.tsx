@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CloseIcon, PlusIcon } from './shell/Icon'
 import { useActiveDoc, useStore, applyFrame, toast, type DocState } from './store'
 import { Canvas } from './canvas/Canvas'
 import { Palette } from './palette/Palette'
@@ -157,12 +158,12 @@ function TitleBar({ docs, doc }: { docs: DocState[]; doc: DocState | undefined }
               onClick={() => run(closeDoc(d))}
             >
               <span className="dot" aria-hidden />
-              <span className="x" aria-hidden>×</span>
+              <span className="x"><CloseIcon /></span>
             </button>
           </div>
         ))}
         <button type="button" className="tab-new" aria-label={t('new')} title={t('new')} onClick={() => runCommand('new')}>
-          +
+          <PlusIcon />
         </button>
       </nav>
       {doc && <Toolbar doc={doc} />}

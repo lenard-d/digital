@@ -15,6 +15,7 @@ import de.neemann.digital.draw.elements.VisualElement;
 import de.neemann.digital.draw.elements.Wire;
 import de.neemann.digital.draw.graphics.Vector;
 import de.neemann.digital.draw.library.ElementLibrary;
+import de.neemann.digital.draw.library.ElementTypeDescriptionCustom;
 import de.neemann.digital.gui.Settings;
 import de.neemann.digital.lang.Lang;
 import org.json.JSONArray;
@@ -276,6 +277,14 @@ public final class Sidecar {
             else
                 d.setElementAttributes(index, p.getJSONObject("values"));
             return snapshot(d);
+        });
+        handlers.put("doc.symbol", p -> {
+            DocumentSession d = doc(p);
+            File f = d.getFile() != null ? d.getFile() : new File(Lang.get("msg_actualCircuit") + ".dig");
+            ElementTypeDescriptionCustom desc = ElementLibrary.createCustomDescription(f, d.getCircuit(), d.getLibrary());
+            String name = f.getName();
+            desc.setShortName(name.endsWith(".dig") ? name.substring(0, name.length() - 4) : name);
+            return SnapshotRenderer.renderShape(d.getShapeFactory().createCustomShape(desc, new ElementAttributes()));
         });
         handlers.put("lib.tree", p -> {
             DocumentSession d = docs.get(p.optInt(DOC_ID, -1));

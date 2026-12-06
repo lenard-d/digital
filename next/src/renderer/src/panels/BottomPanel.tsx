@@ -1,4 +1,5 @@
 import { useStore, type DocState } from '../store'
+import { CloseIcon } from '../shell/Icon'
 import { TestPanel } from './TestPanel'
 import { ValuesPanel } from './ValuesPanel'
 import { IoPanel } from './IoPanel'
@@ -24,7 +25,7 @@ export function BottomPanel({ doc }: { doc: DocState }): React.JSX.Element {
         )}
         <span className="spacer" />
         <button type="button" className="icon-button" aria-label={t('close')} onClick={() => set({ panelOpen: false })}>
-          ×
+          <CloseIcon />
         </button>
       </header>
       <div className="panel-body">

@@ -99,6 +99,8 @@ export type AttrInfo = {
   min?: number
   max?: number
   directory?: boolean
+  isDefault?: boolean
+  default?: string
 }
 
 export type AttrsResult = { title: string; name?: string; help?: string; attrs: AttrInfo[] }

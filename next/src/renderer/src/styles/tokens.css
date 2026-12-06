@@ -71,6 +71,8 @@
   --dig-testcase: rgba(47, 199, 85, 0.22);
   --dig-async: rgba(229, 38, 28, 0.2);
   --dig-highlight: #0a64e6;
+  /* fill of subcircuits when the circuit keeps Digital's default background color */
+  --dig-part-background: #f1f0ec;
 }
 
 /* Dark theme. The main process sets data-theme from the system setting or the View menu. */
@@ -115,7 +117,8 @@
   --dig-testcase: rgba(52, 199, 89, 0.22);
   --dig-async: rgba(255, 90, 79, 0.22);
   --dig-highlight: #3f8cff;
-  }
+  --dig-part-background: #26262a;
+}
 
 @media (prefers-contrast: more) {
   :root {

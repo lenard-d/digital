@@ -12,6 +12,9 @@ const isMac = process.platform === 'darwin'
  */
 const background = process.env.DN_BACKGROUND === '1'
 if (background && isMac) app.setActivationPolicy('accessory')
+// Automated runs use their own data folder: they never touch the user's recent files or
+// window state, and they run next to an open Digital Next.
+if (background) app.setPath('userData', join(app.getPath('temp'), `digital-next-test-${process.pid}`))
 let mainWindow: BrowserWindow | null = null
 let quitting = false
 /** Files the system asked us to open before the window was ready. */
@@ -135,7 +138,9 @@ function item(c: CommandSpec): MenuItemConstructorOptions {
     id: c.id,
     label: t(c.label),
     accelerator: c.accelerator,
-    registerAccelerator: !c.displayOnly,
+    // The renderer handles all command shortcuts (see installShortcuts), so they work the
+    // same in tests and do not depend on the menu's enabled state. The menu only shows them.
+    registerAccelerator: false,
     enabled: menuState.enabled[c.id] ?? true,
     type: checked === undefined ? 'normal' : 'checkbox',
     checked: checked ?? false,
@@ -302,6 +307,13 @@ function registerIpc(): void {
     if (mainWindow) menu.popup({ window: mainWindow })
   })
 
+  // Text editing in input fields (copy, paste, undo ...). On macOS these normally come from
+  // the Edit menu roles; the renderer calls them directly because it owns all shortcuts.
+  ipcMain.handle('edit:text', (e, cmd: 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAll') => {
+    const wc = e.sender
+    if (['undo', 'redo', 'cut', 'copy', 'paste', 'selectAll'].includes(cmd)) wc[cmd]()
+  })
+
   ipcMain.handle('clipboard:read', () => clipboard.readText())
   ipcMain.handle('clipboard:write', (_e, text: string) => clipboard.writeText(text))
   ipcMain.handle('shell:reveal', (_e, path: string) => shell.showItemInFolder(path))
@@ -337,7 +349,7 @@ app.on('open-file', (e, path) => {
   openFromSystem(path)
 })
 
-const gotLock = app.requestSingleInstanceLock()
+const gotLock = background || app.requestSingleInstanceLock()
 if (!gotLock) app.quit()
 app.on('second-instance', (_e, argv) => {
   for (const a of argv.slice(1)) openFromSystem(a)

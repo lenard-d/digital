@@ -1,4 +1,4 @@
-import type { CommandId } from '../../shared/commands'
+import { allCommands, type CommandId } from '../../shared/commands'
 import {
   closeDoc, copySelection, deleteSelection, newDoc, nudgeSelection, openDialog, openPath, redo, rotateSelection, run,
   runTests, save, selectAll, simCall, startSim, stopSim, undo,
@@ -35,10 +35,10 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'exportVhdl': return run(exportHdl('vhdl'))
     case 'exportVerilog': return run(exportHdl('verilog'))
     case 'undo':
-      if (editingText()) return void document.execCommand('undo')
+      if (editingText()) return void dn.editText('undo')
       return run(undo())
     case 'redo':
-      if (editingText()) return void document.execCommand('redo')
+      if (editingText()) return void dn.editText('redo')
       return run(redo())
     case 'cut': return run(copySelection(true))
     case 'copy': return run(copySelection())
@@ -112,26 +112,59 @@ function editingText(): boolean {
   return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)
 }
 
+const TEXT_COMMANDS: Record<string, 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAll'> = {
+  undo: 'undo', redo: 'redo', cut: 'cut', copy: 'copy', paste: 'paste', selectAll: 'selectAll',
+}
+const isMac = navigator.platform.toLowerCase().includes('mac')
+
+/** Finds the command whose ⌘/Ctrl accelerator matches the key event. */
+export function commandForKey(e: KeyboardEvent): string | null {
+  for (const c of allCommands()) {
+    if (!c.accelerator || !c.accelerator.includes('CmdOrCtrl')) continue
+    if (matches(c.accelerator, e)) return c.id
+  }
+  return null
+}
+
+function matches(acc: string, e: KeyboardEvent): boolean {
+  const parts = acc.split('+')
+  const key = parts.pop()!
+  const mod = isMac ? e.metaKey : e.ctrlKey
+  if (parts.includes('CmdOrCtrl') !== mod) return false
+  if (parts.includes('Shift') !== e.shiftKey && key !== 'Plus') return false
+  if (parts.includes('Alt') !== e.altKey) return false
+  const k = e.key.toLowerCase()
+  const code = e.code
+  switch (key) {
+    case 'Plus': return k === '+' || k === '=' || code === 'NumpadAdd' || code === 'BracketRight'
+    case '-': return k === '-' || code === 'Minus' || code === 'NumpadSubtract' || code === 'Slash'
+    case '/': return k === '/' || code === 'Slash' || (k === '7' && e.shiftKey)
+    default:
+      if (/^[0-9]$/.test(key)) return code === `Digit${key}`
+      return code === `Key${key.toUpperCase()}` || k === key.toLowerCase()
+  }
+}
+
 /**
  * Single-key shortcuts. They are handled here and not by the menu,
  * so typing the same letters in a text field works.
  */
 export function installShortcuts(): () => void {
   const down = (e: KeyboardEvent): void => {
-    if (isTyping(e) || e.defaultPrevented) return
-    const d = activeDoc()
-    if (!d) return
-    const mod = e.metaKey || e.ctrlKey
-    const sim = !!d.sim
-    if (mod) {
-      if (e.key === 'c') runCommand('copy')
-      else if (e.key === 'x') runCommand('cut')
-      else if (e.key === 'v') runCommand('paste')
-      else if (e.key === 'a') runCommand('selectAll')
-      else return
+    if (e.defaultPrevented) return
+    if (e.metaKey || e.ctrlKey) {
+      const id = commandForKey(e)
+      if (!id) return
       e.preventDefault()
+      // In a text field, the text editing keys edit the text.
+      if (isTyping(e) && TEXT_COMMANDS[id]) void dn.editText(TEXT_COMMANDS[id])
+      else runCommand(id)
       return
     }
+    if (isTyping(e)) return
+    const d = activeDoc()
+    if (!d) return
+    const sim = !!d.sim
     if (useStore.getState().commandOpen) return
     const key = e.key.toLowerCase()
     if (sim) {

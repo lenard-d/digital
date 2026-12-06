@@ -1,4 +1,5 @@
 import { memo, useMemo, useRef, useState } from 'react'
+import { ChevronIcon } from '../shell/Icon'
 import type { LibNode } from '../protocol'
 import { useStore, type DocState } from '../store'
 import { beginInsert } from '../canvas/insert'
@@ -131,7 +132,7 @@ function Folder({
         aria-expanded={open}
         onClick={() => setExpanded((e) => ({ ...e, [key]: !open }))}
       >
-        <span className="chevron" aria-hidden>{open ? '▾' : '▸'}</span>
+        <ChevronIcon open={open} />
         {node.label}
       </button>
       {open && (

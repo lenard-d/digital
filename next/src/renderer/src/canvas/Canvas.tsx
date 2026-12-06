@@ -17,6 +17,12 @@ import { dn } from '../api'
  */
 const DRAG_THRESHOLD_PX = 4
 const PIN_HIT_PX = 9
+/**
+ * Inside a component, a press counts as "on the pin" only this close to it (world units,
+ * a quarter grid step). Anywhere else on the body the press moves the component.
+ * Without this, a zoomed-out view turned almost every press into a new wire.
+ */
+const PIN_INSIDE_WORLD = 5
 const WIRE_HIT_PX = 6
 const WHEEL_ZOOM_SPEED = 0.0025
 const KEY_ZOOM_FACTOR = 1.25
@@ -62,6 +68,7 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
   const gRef = useRef<Gesture>(gesture)
   gRef.current = gesture
   const [hover, setHover] = useState<Pt | null>(null)
+  const [hoverKind, setHoverKind] = useState<'none' | 'pin' | 'item'>('none')
   const [pointer, setPointer] = useState<Pt | null>(null)
   const [spaceDown, setSpaceDown] = useState(false)
   const [editValue, setEditValue] = useState<EditValue | null>(null)
@@ -123,6 +130,13 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
   )
 
   const select = (sel: Selection): void => setDoc(doc.id, () => ({ selection: sel }))
+
+  /** The pin or wire end under the pointer. Inside a component body the radius is small. */
+  const connectorAt = (p: Pt): Pt | null => {
+    const inside = hitElement(elements, p, 0) >= 0
+    const r = inside ? Math.min(PIN_HIT_PX / view.scale, PIN_INSIDE_WORLD) : PIN_HIT_PX / view.scale
+    return hitConnector(elements, wires, p, r)
+  }
 
   // ---------- floating insert / paste ----------
 
@@ -219,9 +233,10 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
       return
     }
 
-    const pin = hitConnector(elements, wires, p, PIN_HIT_PX / view.scale)
     const ei = hitElement(elements, p)
-    if (pin && !e.altKey) {
+    const pin = connectorAt(p)
+    // Modifier clicks select; they never start a wire.
+    if (pin && !e.altKey && !e.shiftKey && !e.metaKey) {
       setGesture({ type: 'press', sx, sy, world: p, onPin: pin })
       return
     }
@@ -288,7 +303,11 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
         setGesture({ ...g, end: p })
         return
       default:
-        if (!sim) setHover(hitConnector(elements, wires, p, PIN_HIT_PX / view.scale))
+        if (!sim) {
+          const pin = connectorAt(p)
+          setHover(pin)
+          setHoverKind(pin ? 'pin' : hitElement(elements, p, 0) >= 0 || hitWire(wires, p, WIRE_HIT_PX / view.scale) >= 0 ? 'item' : 'none')
+        } else setHoverKind(elements.some((el) => el.interactive && p.x >= el.box[0] && p.x <= el.box[2] && p.y >= el.box[1] && p.y <= el.box[3]) ? 'item' : 'none')
     }
   }
 
@@ -509,7 +528,15 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
 
   const empty = elements.length === 0 && wires.length === 0 && !floating
 
-  const cls = ['canvas', sim ? 'is-sim' : '', spaceDown || gesture.type === 'pan' ? 'is-panning' : '', floating ? 'is-placing' : '']
+  const cls = [
+    'canvas',
+    sim ? 'is-sim' : '',
+    spaceDown || gesture.type === 'pan' ? 'is-panning' : '',
+    floating ? 'is-placing' : '',
+    gesture.type === 'move' ? 'is-moving' : '',
+    gesture.type === 'wire' || (gesture.type === 'none' && hoverKind === 'pin') ? 'on-pin' : '',
+    gesture.type === 'none' && hoverKind === 'item' ? 'on-item' : '',
+  ]
     .filter(Boolean)
     .join(' ')
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChevronIcon } from '../shell/Icon'
 import { core } from '../api'
 import { edit, openPath, run } from '../actions'
 import type { AttrInfo, AttrsResult } from '../protocol'
@@ -68,7 +69,7 @@ export function Inspector({ doc }: { doc: DocState }): React.JSX.Element {
         {adv.length > 0 && (
           <>
             <button type="button" className="disclosure" aria-expanded={showAdvanced} onClick={() => setShowAdvanced(!showAdvanced)}>
-              <span className="chevron" aria-hidden>{showAdvanced ? '▾' : '▸'}</span>
+              <ChevronIcon open={showAdvanced} />
               {t('advanced')}
             </button>
             {showAdvanced && (
@@ -101,6 +102,7 @@ export function Inspector({ doc }: { doc: DocState }): React.JSX.Element {
       )}
       {showHelp && data?.help && <div className="inspector-help" dangerouslySetInnerHTML={{ __html: data.help }} />}
       {target === -1 && <p className="inspector-note">{t('nothingSelected')}</p>}
+      {target === -1 && <SymbolPreview doc={doc} />}
       {body}
     </aside>
   )
@@ -115,5 +117,36 @@ function Row({ a, onChange }: { a: AttrInfo; onChange: (key: string, value: unkn
       <AttrEditor id={id} a={a} onChange={(v) => onChange(a.key, v)} />
       {inline && <label htmlFor={id}>{a.name}</label>}
     </div>
+  )
+}
+
+type Symbol = { svg: string; box: [number, number, number, number] }
+
+/**
+ * How this circuit looks when it is used as a part in another circuit.
+ * The circuit settings below (width, background color, shape) change this symbol.
+ */
+function SymbolPreview({ doc }: { doc: DocState }): React.JSX.Element | null {
+  const [sym, setSym] = useState<Symbol | null>(null)
+  const version = doc.snapshot.version
+  useEffect(() => {
+    let live = true
+    core<Symbol>('doc.symbol', { docId: doc.id })
+      .then((r) => live && setSym(r))
+      .catch(() => live && setSym(null))
+    return () => {
+      live = false
+    }
+  }, [doc.id, version])
+  if (!sym) return null
+  const pad = 12
+  const [x1, y1, x2, y2] = sym.box
+  const w = x2 - x1 + pad * 2
+  const h = y2 - y1 + pad * 2
+  return (
+    <figure className="symbol-preview">
+      <svg viewBox={`${x1 - pad} ${y1 - pad} ${w} ${h}`} style={{ maxHeight: Math.min(160, h * 0.8) }} dangerouslySetInnerHTML={{ __html: sym.svg }} />
+      <figcaption>{t('asPart')}</figcaption>
+    </figure>
   )
 }

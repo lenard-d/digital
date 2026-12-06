@@ -183,6 +183,53 @@ public final class ShapeFactory {
     }
 
     /**
+     * Creates the shape of a custom component (a circuit used as a part)
+     *
+     * @param customDescr       the description of the custom component
+     * @param elementAttributes the attributes of the element
+     * @return the shape
+     * @throws NodeException NodeException
+     * @throws PinException  PinException
+     * @throws ElementNotFoundException ElementNotFoundException
+     */
+    public Shape createCustomShape(ElementTypeDescriptionCustom customDescr, ElementAttributes elementAttributes) throws NodeException, PinException, ElementNotFoundException {
+        CustomCircuitShapeType shapeType = customDescr.getAttributes().get(Keys.SHAPE_TYPE);
+        final CustomCircuitShapeType localShapeType = elementAttributes.get(Keys.SHAPE_TYPE);
+        if (!localShapeType.equals(CustomCircuitShapeType.DEFAULT))
+            shapeType = localShapeType;
+
+        switch (shapeType) {
+            case DIL:
+                return new DILShape(
+                        customDescr.getShortName(),
+                        customDescr.getInputDescription(elementAttributes),
+                        customDescr.getOutputDescriptions(elementAttributes),
+                        elementAttributes.getLabel(),
+                        customDescr.getAttributes());
+            case LAYOUT:
+                return new LayoutShape(customDescr, elementAttributes);
+            case MINIMIZED:
+                return new MinimizedShape(customDescr, elementAttributes);
+            case CUSTOM:
+                final CustomShapeDescription customShapeDescription = customDescr.getAttributes().get(Keys.CUSTOM_SHAPE);
+                if (!customShapeDescription.isEmpty())
+                    return new CustomShape(customShapeDescription, elementAttributes.getLabel(),
+                            customDescr.getInputDescription(elementAttributes),
+                            customDescr.getOutputDescriptions(elementAttributes));
+            default:
+                return new GenericShape(
+                        customDescr.getShortName(),
+                        customDescr.getInputDescription(elementAttributes),
+                        customDescr.getOutputDescriptions(elementAttributes),
+                        elementAttributes.getLabel(),
+                        true,
+                        customDescr.getAttributes().get(Keys.WIDTH))
+                        .setTopBottomBorder(SIZE2 + Style.MAXLINETHICK)
+                        .setColor(customDescr.getAttributes().get(Keys.BACKGROUND_COLOR));
+        }
+    }
+
+    /**
      * Returns a shape matching the given name.
      * If no shape is found, a special "missing shape" shape is returned.
      *
@@ -199,42 +246,7 @@ public final class ShapeFactory {
                 else {
                     ElementTypeDescription pt = library.getElementType(elementName);
                     if (pt instanceof ElementTypeDescriptionCustom) {
-                        // Custom component
-                        ElementTypeDescriptionCustom customDescr = (ElementTypeDescriptionCustom) pt;
-                        CustomCircuitShapeType shapeType = customDescr.getAttributes().get(Keys.SHAPE_TYPE);
-                        final CustomCircuitShapeType localShapeType = elementAttributes.get(Keys.SHAPE_TYPE);
-                        if (!localShapeType.equals(CustomCircuitShapeType.DEFAULT))
-                            shapeType = localShapeType;
-
-                        switch (shapeType) {
-                            case DIL:
-                                return new DILShape(
-                                        pt.getShortName(),
-                                        pt.getInputDescription(elementAttributes),
-                                        pt.getOutputDescriptions(elementAttributes),
-                                        elementAttributes.getLabel(),
-                                        customDescr.getAttributes());
-                            case LAYOUT:
-                                return new LayoutShape(customDescr, elementAttributes);
-                            case MINIMIZED:
-                                return new MinimizedShape(customDescr, elementAttributes);
-                            case CUSTOM:
-                                final CustomShapeDescription customShapeDescription = customDescr.getAttributes().get(Keys.CUSTOM_SHAPE);
-                                if (!customShapeDescription.isEmpty())
-                                    return new CustomShape(customShapeDescription, elementAttributes.getLabel(),
-                                            pt.getInputDescription(elementAttributes),
-                                            pt.getOutputDescriptions(elementAttributes));
-                            default:
-                                return new GenericShape(
-                                        pt.getShortName(),
-                                        pt.getInputDescription(elementAttributes),
-                                        pt.getOutputDescriptions(elementAttributes),
-                                        elementAttributes.getLabel(),
-                                        true,
-                                        customDescr.getAttributes().get(Keys.WIDTH))
-                                        .setTopBottomBorder(SIZE2 + Style.MAXLINETHICK)
-                                        .setColor(customDescr.getAttributes().get(Keys.BACKGROUND_COLOR));
-                        }
+                        return createCustomShape((ElementTypeDescriptionCustom) pt, elementAttributes);
                     } else {
                         // Internal component without it's own shape.
                         return new GenericShape(
@@ -272,6 +284,7 @@ public final class ShapeFactory {
          * @return the shape
          * @throws NodeException NodeException
          * @throws PinException  PinException
+     * @throws ElementNotFoundException ElementNotFoundException
          */
         Shape create(ElementAttributes attributes, PinDescriptions inputs, PinDescriptions outputs) throws NodeException, PinException;
     }

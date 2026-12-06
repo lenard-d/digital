@@ -5,6 +5,8 @@
  */
 package de.neemann.digital.draw.graphics;
 
+import de.neemann.digital.core.element.Keys;
+
 import java.awt.Color;
 import java.awt.Font;
 import java.util.Locale;
@@ -17,6 +19,11 @@ import java.util.Locale;
  * Used by the Digital Next sidecar.
  */
 public final class GraphicSVGFragment extends Graphic {
+    /**
+     * Digital's default fill for custom components. It is replaced by a theme color,
+     * so subcircuits look calm in light and dark mode. Colors the user chose stay as they are.
+     */
+    private static final Color DEFAULT_PART_BACKGROUND = Keys.BACKGROUND_COLOR.getDefault();
     private final StringBuilder sb = new StringBuilder();
     private final GraphicSVG.TextStyle textStyle = new TextFormatSVG();
 
@@ -34,6 +41,7 @@ public final class GraphicSVGFragment extends Graphic {
         sb.append("<line x1=\"").append(num(p1.getXFloat())).append("\" y1=\"").append(num(p1.getYFloat()))
                 .append("\" x2=\"").append(num(p2.getXFloat())).append("\" y2=\"").append(num(p2.getYFloat()))
                 .append("\" style=\"stroke:").append(color(style)).append(";stroke-width:").append(style.getThickness())
+                .append(";stroke-linecap:square")
                 .append(alpha(style, "stroke-opacity"))
                 .append(dash(style)).append("\"/>");
     }
@@ -144,13 +152,15 @@ public final class GraphicSVGFragment extends Graphic {
         if (key != null)
             return "var(--dig-" + key.name().toLowerCase(Locale.ROOT).replace('_', '-') + ")";
         Color c = style.getColor();
+        if (DEFAULT_PART_BACKGROUND.equals(c))
+            return "var(--dig-part-background)";
         if (c == null)
             return "currentColor";
         return String.format(Locale.ROOT, "#%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue());
     }
 
     private static String alpha(Style style, String property) {
-        if (style.getColorKey() != null)
+        if (style.getColorKey() != null || DEFAULT_PART_BACKGROUND.equals(style.getColor()))
             return "";
         Color c = style.getColor();
         if (c == null || c.getAlpha() == 255)

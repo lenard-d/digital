@@ -111,6 +111,12 @@ public final class AttributeCodec {
             Color c = (Color) value;
             o.put(TYPE, "color");
             o.put(VALUE, String.format(Locale.ROOT, "#%02x%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue(), c.getAlpha()));
+            Object def = key.getDefault();
+            if (def instanceof Color) {
+                Color d = (Color) def;
+                o.put("isDefault", c.equals(d));
+                o.put("default", String.format(Locale.ROOT, "#%02x%02x%02x%02x", d.getRed(), d.getGreen(), d.getBlue(), d.getAlpha()));
+            }
         } else if (value instanceof File) {
             o.put(TYPE, "file");
             o.put(VALUE, ((File) value).getPath());

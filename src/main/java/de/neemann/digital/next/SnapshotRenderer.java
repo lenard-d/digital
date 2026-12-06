@@ -29,6 +29,8 @@ import java.util.HashSet;
  * A fragment is sent only once per key; the user interface caches it.
  */
 public final class SnapshotRenderer {
+    /** Radius of the pin markers, as in VisualElement. */
+    private static final int PIN_MARK = 2;
     private final HashSet<String> sentKeys = new HashSet<>();
     private final GraphicSVGFragment gr = new GraphicSVGFragment();
 
@@ -155,6 +157,27 @@ public final class SnapshotRenderer {
         }
         e.put("pins", pins);
         return e;
+    }
+
+    /**
+     * Renders a shape at the origin, with pin markers. Used for the symbol preview of a circuit.
+     *
+     * @param shape the shape
+     * @return the JSON object with svg, box and pins
+     */
+    public static JSONObject renderShape(de.neemann.digital.draw.shapes.Shape shape) {
+        GraphicSVGFragment g = new GraphicSVGFragment();
+        GraphicMinMax mm = new GraphicMinMax(true, null);
+        shape.drawTo(g, null);
+        shape.drawTo(mm, null);
+        JSONArray pins = new JSONArray();
+        for (Pin p : shape.getPins()) {
+            g.drawCircle(p.getPos().add(-PIN_MARK, -PIN_MARK), p.getPos().add(PIN_MARK, PIN_MARK),
+                    p.getDirection() == PinDescription.Direction.input ? Style.WIRE : Style.WIRE_OUT);
+            mm.check(p.getPos());
+            pins.put(new JSONArray().put(p.getPos().x).put(p.getPos().y).put(p.getDirection() == PinDescription.Direction.input ? 0 : 1).put(p.getName()));
+        }
+        return new JSONObject().put("svg", g.take()).put("box", box(mm)).put("tbox", box(mm)).put("pins", pins);
     }
 
     private static JSONArray box(GraphicMinMax mm) {

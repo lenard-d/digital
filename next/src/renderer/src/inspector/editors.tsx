@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AttrInfo } from '../protocol'
 import { dn } from '../api'
+import { t } from '../../../shared/i18n'
 
 type Props = { id: string; a: AttrInfo; onChange: (v: unknown) => void }
 
@@ -172,16 +173,33 @@ function DataEditor({ id, a, onChange }: Props): React.JSX.Element {
   )
 }
 
+/**
+ * Color picker. A part background that keeps Digital's default shows "Standard",
+ * because the canvas draws it in the theme color, not in the stored yellow.
+ */
 function ColorEditor({ id, a, onChange }: Props): React.JSX.Element {
   const v = String(a.value ?? '#000000ff')
+  const themed = a.key === 'backgroundColor' && a.isDefault
   return (
-    <input
-      id={id}
-      type="color"
-      value={v.slice(0, 7)}
-      disabled={!a.enabled}
-      onChange={(e) => onChange(e.target.value + v.slice(7, 9))}
-    />
+    <div className="color-editor">
+      <input
+        id={id}
+        type="color"
+        className={themed ? 'themed' : undefined}
+        value={v.slice(0, 7)}
+        disabled={!a.enabled}
+        onChange={(e) => onChange(e.target.value + 'ff')}
+      />
+      {themed ? (
+        <span className="muted small">{t('colorStandard')}</span>
+      ) : (
+        a.default && !a.isDefault && (
+          <button type="button" className="link small" onClick={() => onChange(a.default)}>
+            {t('colorReset')}
+          </button>
+        )
+      )}
+    </div>
   )
 }
 
