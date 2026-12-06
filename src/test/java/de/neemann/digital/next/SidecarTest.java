@@ -146,6 +146,26 @@ public class SidecarTest extends TestCase {
         assertTrue(created.getBoolean("modified"));
     }
 
+    public void testClickTogglesInput() {
+        int doc = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", doc, "name", "In", "x", 0, "y", 0));
+        call("doc.insertElement", p("docId", doc, "name", "Out", "x", 100, "y", 0));
+        call("doc.insertWires", p("docId", doc, "points", new JSONArray("[[0,0],[100,0]]")));
+        JSONObject f = call("sim.start", p("docId", doc));
+        JSONObject in = f.getJSONArray("elements").getJSONObject(0);
+        assertTrue(in.optBoolean("interactive"));
+        JSONArray box = in.getJSONArray("box");
+        int x = (box.getInt(0) + box.getInt(2)) / 2;
+        int y = (box.getInt(1) + box.getInt(3)) / 2;
+        call("sim.mouse", p("docId", doc, "type", "press", "x", x, "y", y));
+        call("sim.mouse", p("docId", doc, "type", "release", "x", x, "y", y));
+        call("sim.mouse", p("docId", doc, "type", "click", "x", x, "y", y));
+        JSONObject f2 = call("sim.step", p("docId", doc));
+        String all = f2.toString();
+        assertTrue(all, all.contains("wire-high"));
+        call("sim.stop", p("docId", doc));
+    }
+
     private static File findAnyWithTests() throws Exception {
         File dir = new File(Resources.getRoot(), "dig/test");
         File[] files = dir.listFiles((d, n) -> n.endsWith(".dig"));

@@ -367,10 +367,11 @@ public final class Sidecar {
         return simulations;
     }
 
-    void stopSimulation(int docId) {
+    Simulation stopSimulation(int docId) {
         Simulation s = simulations.remove(docId);
         if (s != null)
             s.stop();
+        return s;
     }
 
     /**

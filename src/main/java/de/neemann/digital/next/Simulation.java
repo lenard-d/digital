@@ -15,7 +15,9 @@ import de.neemann.digital.core.ObservableValue;
 import de.neemann.digital.core.Signal;
 import de.neemann.digital.core.SyncAccess;
 import de.neemann.digital.data.Value;
+import de.neemann.digital.gui.components.CircuitModifierPostClosed;
 import de.neemann.digital.gui.components.OrderMerger;
+import de.neemann.digital.undo.Modification;
 import de.neemann.digital.core.element.Keys;
 import de.neemann.digital.core.io.In;
 import de.neemann.digital.core.io.InValue;
@@ -74,6 +76,7 @@ public final class Simulation implements StatusInterface {
     private final ArrayList<Signal> signals = new ArrayList<>();
     private final ArrayList<String[]> pendingRows = new ArrayList<>();
     private boolean sentSignals;
+    private final ArrayList<Modification<Circuit>> postModifications = new ArrayList<>();
 
     /**
      * Registers the request handlers
@@ -98,8 +101,11 @@ public final class Simulation implements StatusInterface {
         });
         handlers.put("sim.stop", p -> {
             DocumentSession d = sidecar.doc(p);
-            sidecar.stopSimulation(d.getId());
+            Simulation s = sidecar.stopSimulation(d.getId());
             d.getCircuit().clearState();
+            if (s != null)
+                for (Modification<Circuit> m : s.postModifications)
+                    d.modify(m);
             return sidecar.snapshot(d);
         });
         handlers.put("sim.mouse", p -> sim(sidecar, p).mouse(p));
@@ -155,6 +161,10 @@ public final class Simulation implements StatusInterface {
         }
 
         sync = model.createSync(micro);
+        // Lets elements change the circuit when the simulation ends, for example a blown fuse.
+        CircuitModifierPostClosed cmpc = new CircuitModifierPostClosed(postModifications::add);
+        modelCreator.connectToGui(cmpc);
+        model.addObserver(cmpc);
         circuit = c.getAttributes().get(Keys.IS_GENERIC) ? modelCreator.getCircuit() : c;
 
         model.addObserver(new ModelStateObserverTyped() {

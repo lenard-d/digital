@@ -46,4 +46,4 @@ for (const step of steps) {
     case 'shot': await win.screenshot({ path: `${outDir}/${arg}.png` }); break
   }
 }
-await app.close()
+await app.evaluate(({ app: a }) => a.exit(0)).catch(() => {})
