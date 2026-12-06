@@ -248,22 +248,36 @@ function SimBar({ doc }: { doc: DocState }): React.JSX.Element | null {
           {t('simRunToBreak')}
         </button>
       )}
-      <button type="button" onClick={() => runCommand('fixtureRow')} title={t('fixtureRow')}>
-        {t('fixtureRow')}
-      </button>
+      {sim.gifFrames !== undefined && (
+        <button type="button" className="recording" onClick={() => runCommand('gifStop')}>
+          {t('gifStop', sim.gifFrames)}
+        </button>
+      )}
       {fixtureRows > 0 && (
         <button type="button" onClick={() => runCommand('fixtureDone')}>
           {t('fixtureDone')} ({fixtureRows})
         </button>
       )}
-      <button type="button" onClick={() => runCommand('inputsToDefault')} title={t('inputsToDefault')}>
-        {t('inputsToDefaultShort')}
-      </button>
       {sim.clocks === 1 && !sim.realTime && (
         <button type="button" onClick={() => runCommand('simClock')} title="C">
           {t('simClock')}
         </button>
       )}
+      <button
+        type="button"
+        aria-label={t('more')}
+        onClick={() =>
+          void dn.contextMenu([
+            { id: 'fixtureRow', label: t('fixtureRow') },
+            { id: 'fixtureDone', label: t('fixtureDone'), enabled: fixtureRows > 0 },
+            { id: '-', label: '' },
+            { id: 'inputsToDefault', label: t('inputsToDefault') },
+            { id: 'gifStart', label: t('gifStart'), enabled: sim.gifFrames === undefined },
+          ])
+        }
+      >
+        {t('more')}
+      </button>
     </div>
   )
 }

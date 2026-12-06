@@ -16,7 +16,7 @@ export type CommandId =
   | 'truthTable' | 'stats' | 'pathLen' | 'speedTest' | 'fsm' | 'tableEditor' | 'expression' | 'openClassic'
   | 'labelPins' | 'addPrefix' | 'removePrefix' | 'removePinNumbers' | 'pinWizard' | 'powerSupply' | 'restoreFuses'
   | 'orderInputs' | 'orderOutputs' | 'orderMeasurements' | 'inputsToDefault' | 'fixtureRow' | 'fixtureDone'
-  | 'exportZip' | 'runFolderTests' | 'svgSettings' | 'reloadLibrary'
+  | 'exportZip' | 'runFolderTests' | 'svgSettings' | 'reloadLibrary' | 'gifStart' | 'gifStop'
   | 'shortcuts' | 'componentHelp' | 'welcome'
 
 export type CommandSpec = {
@@ -127,6 +127,7 @@ export const MENUS: MenuSpec[] = [
       { id: 'simClock', label: 'simClock', accelerator: 'C', displayOnly: true },
       'separator',
       { id: 'inputsToDefault', label: 'inputsToDefault' },
+      { id: 'gifStart', label: 'gifStart' },
       { id: 'fixtureRow', label: 'fixtureRow' },
       { id: 'fixtureDone', label: 'fixtureDone' },
       'separator',

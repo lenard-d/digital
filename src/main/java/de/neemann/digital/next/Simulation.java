@@ -79,6 +79,8 @@ public final class Simulation implements StatusInterface {
     private static final int MAX_TERMINAL_CHARS = 20000;
     /** Images (graphics card, VGA) are encoded as PNG; 150 ms keeps them smooth enough and cheap. */
     private static final int IMAGE_MS = 150;
+    /** Delay between GIF pictures, as in Digital's GIF export. */
+    private static final int GIF_DELAY_MS = 500;
     private static final int MAX_SCOPE_ROWS = 500;
     /** Words shown in the memory view; larger memories show their start. */
     private static final int MAX_MEMORY_WORDS = 65536;
@@ -102,6 +104,10 @@ public final class Simulation implements StatusInterface {
     private final ArrayList<String[]> pendingRows = new ArrayList<>();
     private boolean sentSignals;
     private final StringBuilder fixture = new StringBuilder();
+    private javax.imageio.stream.FileImageOutputStream gifOutput;
+    private de.neemann.digital.draw.gif.GifSequenceWriter gifWriter;
+    private de.neemann.digital.draw.graphics.GraphicMinMax gifMinMax;
+    private volatile int gifFrames;
     private final ArrayList<Object> displays = new ArrayList<>();
     private volatile boolean displaysDirty;
     private long lastImageTime;
@@ -153,6 +159,8 @@ public final class Simulation implements StatusInterface {
         });
         handlers.put("sim.fixtureRow", p -> new JSONObject().put("rows", sim(sidecar, p).addFixtureRow()));
         handlers.put("sim.fixtureDone", p -> new JSONObject().put("text", sim(sidecar, p).fixtureText()));
+        handlers.put("sim.gifStart", p -> sim(sidecar, p).gifStart(new File(p.getString("path")), p.optInt("delay", GIF_DELAY_MS)));
+        handlers.put("sim.gifStop", p -> sim(sidecar, p).gifStop());
         handlers.put("sim.mouse", p -> sim(sidecar, p).mouse(p));
         handlers.put("sim.memory", p -> {
             JSONObject m = sim(sidecar, p).memory(p.getInt("element"));
@@ -250,6 +258,10 @@ public final class Simulation implements StatusInterface {
             new ProgramMemoryLoader(romHex, c.getAttributes().get(Keys.BIG_ENDIAN_SETTING)).preInit(model);
         }
         startRecording(c);
+        model.addObserver(event -> {
+            if (gifWriter != null)
+                writeGifFrame();
+        }, ModelEventType.STEP);
         connectTerminals();
         connectDisplays();
         model.init();
@@ -479,6 +491,11 @@ public final class Simulation implements StatusInterface {
      * Stops the simulation
      */
     void stop() {
+        try {
+            gifStop();
+        } catch (java.io.IOException e) {
+            e.printStackTrace();
+        }
         executor.shutdownNow();
         if (model != null)
             model.close();
@@ -526,6 +543,8 @@ public final class Simulation implements StatusInterface {
         f.put("canStep", micro && model.isRunning() && model.needsUpdate());
         f.put("canRunToBreak", !realTimeClockRunning && model.isRunToBreakAllowed());
         f.put("clocks", model.getClocks().size());
+        if (gifWriter != null)
+            f.put("gifFrames", gifFrames);
         if (status != null)
             f.put("status", status);
         if (!sentSignals) {
@@ -806,6 +825,53 @@ public final class Simulation implements StatusInterface {
         fixture.setLength(0);
         fixtureRows = 0;
         return EditTools.toClipboard(list);
+    }
+
+    /**
+     * Starts an animated GIF: one picture per simulation step, like Digital's GIF export.
+     */
+    private Object gifStart(File file, int delayMs) throws java.io.IOException {
+        gifStop();
+        de.neemann.digital.draw.graphics.GraphicMinMax mm = new de.neemann.digital.draw.graphics.GraphicMinMax();
+        circuit.drawTo(mm);
+        gifOutput = new javax.imageio.stream.FileImageOutputStream(file);
+        gifWriter = new de.neemann.digital.draw.gif.GifSequenceWriter(gifOutput, java.awt.image.BufferedImage.TYPE_INT_ARGB, delayMs, true);
+        gifMinMax = mm;
+        gifFrames = 0;
+        writeGifFrame();
+        return null;
+    }
+
+    private Object gifStop() throws java.io.IOException {
+        if (gifWriter != null) {
+            gifWriter.close();
+            gifOutput.close();
+            gifWriter = null;
+            gifOutput = null;
+        }
+        dirty = true;
+        return new JSONObject().put("frames", gifFrames);
+    }
+
+    private void writeGifFrame() {
+        if (gifWriter == null)
+            return;
+        try {
+            de.neemann.digital.draw.graphics.GraphicsImage gri = new de.neemann.digital.draw.graphics.GraphicsImage(null, "gif", 1);
+            gri.setBoundingBox(gifMinMax.getMin(), gifMinMax.getMax());
+            java.awt.Graphics gr = gri.getBufferedImage().getGraphics();
+            gr.setColor(java.awt.Color.WHITE);
+            gr.fillRect(0, 0, gri.getBufferedImage().getWidth(), gri.getBufferedImage().getHeight());
+            de.neemann.digital.draw.graphics.linemerger.GraphicLineCollector glc = new de.neemann.digital.draw.graphics.linemerger.GraphicLineCollector();
+            circuit.drawTo(glc);
+            glc.drawTo(gri);
+            circuit.drawTo(new de.neemann.digital.draw.graphics.linemerger.GraphicSkipLines(gri));
+            gifWriter.writeToSequence(gri.getBufferedImage());
+            gifFrames++;
+            dirty = true;
+        } catch (java.io.IOException e) {
+            e.printStackTrace();
+        }
     }
 
     private Object microStep() {

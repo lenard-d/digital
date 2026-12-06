@@ -60,6 +60,8 @@ export type SimFrame = {
   rows?: string[][]
   /** Text of Terminal components and pending keys of Keyboard components. */
   io?: IoDevice[]
+  /** Pictures written while a GIF recording runs. */
+  gifFrames?: number
   /** Displays that changed since the last frame. */
   displays?: Display[]
 }

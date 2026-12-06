@@ -1638,3 +1638,7 @@ input.readonly {
   pointer-events: none;
   user-select: none;
 }
+.simbar button.recording {
+  color: var(--danger);
+  border-color: var(--danger);
+}

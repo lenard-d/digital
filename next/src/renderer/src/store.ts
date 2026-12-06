@@ -29,6 +29,7 @@ export type SimState = {
   wk: string[]
   io?: IoDevice[]
   displays?: Record<number, Display>
+  gifFrames?: number
 }
 
 export type DocState = {
@@ -168,6 +169,7 @@ export function applyFrame(f: SimFrame): void {
       ek: f.ek ?? elements.map((e) => e.k),
       wk: f.wk ?? wires.map((w) => w.k),
       io: f.io ?? prev?.io,
+      gifFrames: f.gifFrames,
       displays: f.displays ? { ...(prev?.displays ?? {}), ...Object.fromEntries(f.displays.map((x) => [x.id, x])) } : prev?.displays,
     },
   }))

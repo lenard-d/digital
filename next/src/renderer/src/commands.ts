@@ -38,6 +38,17 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'exportVerilog': return run(exportHdl('verilog'))
     case 'exportZip': return run(exportZip())
     case 'svgSettings': return st.set({ svgSettingsOpen: true })
+    case 'gifStart':
+      if (!d?.sim) return
+      return run(
+        (async () => {
+          const p = (await dn.saveDialog({ defaultPath: (d.snapshot.file ?? t('untitled')).replace(/\.dig$/i, '') + '.gif', filters: [{ name: 'GIF', extensions: ['gif'] }] })) as string | null
+          if (p) await simCall('sim.gifStart', { path: p })
+        })(),
+      )
+    case 'gifStop':
+      if (!d?.sim) return
+      return run(simCall('sim.gifStop').then((r) => toast(t('gifSaved', (r as { frames: number }).frames))))
     case 'reloadLibrary':
       if (!d) return
       return run(core<LibNode>('lib.reload', { docId: d.id }).then((library) => st.setDoc(d.id, () => ({ library }))))
