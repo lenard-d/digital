@@ -14,6 +14,8 @@ export type CommandId =
   | 'simStart' | 'simMicro' | 'simStop' | 'simStep' | 'simRunToBreak' | 'simClock'
   | 'runTests' | 'values' | 'graph'
   | 'truthTable' | 'stats' | 'pathLen' | 'speedTest' | 'fsm' | 'tableEditor' | 'expression' | 'openClassic'
+  | 'labelPins' | 'addPrefix' | 'removePrefix' | 'removePinNumbers' | 'pinWizard' | 'powerSupply' | 'restoreFuses'
+  | 'orderInputs' | 'orderOutputs' | 'orderMeasurements' | 'inputsToDefault' | 'fixtureRow' | 'fixtureDone'
   | 'shortcuts' | 'componentHelp' | 'welcome'
 
 export type CommandSpec = {
@@ -71,6 +73,26 @@ export const MENUS: MenuSpec[] = [
       { id: 'find', label: 'find', accelerator: 'CmdOrCtrl+F' },
       'separator',
       { id: 'circuitSettings', label: 'circuitSettings', accelerator: 'CmdOrCtrl+Shift+E' },
+      {
+        submenu: 'special',
+        items: [
+          { id: 'labelPins', label: 'labelPins' },
+          { id: 'addPrefix', label: 'addPrefix' },
+          { id: 'removePrefix', label: 'removePrefix' },
+          { id: 'pinWizard', label: 'pinWizard' },
+          { id: 'removePinNumbers', label: 'removePinNumbers' },
+          { id: 'powerSupply', label: 'powerSupply' },
+          { id: 'restoreFuses', label: 'restoreFuses' },
+        ],
+      },
+      {
+        submenu: 'order',
+        items: [
+          { id: 'orderInputs', label: 'orderInputs' },
+          { id: 'orderOutputs', label: 'orderOutputs' },
+          { id: 'orderMeasurements', label: 'orderMeasurements' },
+        ],
+      },
     ],
   },
   {
@@ -99,6 +121,10 @@ export const MENUS: MenuSpec[] = [
       { id: 'simStep', label: 'simStep', accelerator: 'V', displayOnly: true },
       { id: 'simRunToBreak', label: 'simRunToBreak', accelerator: 'B', displayOnly: true },
       { id: 'simClock', label: 'simClock', accelerator: 'C', displayOnly: true },
+      'separator',
+      { id: 'inputsToDefault', label: 'inputsToDefault' },
+      { id: 'fixtureRow', label: 'fixtureRow' },
+      { id: 'fixtureDone', label: 'fixtureDone' },
       'separator',
       { id: 'runTests', label: 'runTests', accelerator: 'CmdOrCtrl+T' },
       { id: 'values', label: 'values', accelerator: 'CmdOrCtrl+Shift+M' },

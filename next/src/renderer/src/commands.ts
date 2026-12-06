@@ -1,9 +1,11 @@
 import { allCommands, type CommandId } from '../../shared/commands'
 import {
+  applySnapshot, edit,
   closeDoc, copySelection, deleteSelection, newDoc, nudgeSelection, openDialog, openPath, redo, rotateSelection, run,
   runTests, save, selectAll, simCall, startSim, stopSim, undo,
 } from './actions'
 import { activeDoc, toast, useStore } from './store'
+import type { Snapshot } from './protocol'
 import { t } from '../../shared/i18n'
 import { beginInsert, beginPaste, rotateFloating, useInsert } from './canvas/insert'
 import { core, dn } from './api'
@@ -89,6 +91,48 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'truthTable': return st.set({ analysisOpen: 'circuit' })
     case 'expression': return st.set({ analysisOpen: 'expression' })
     case 'stats': return st.set({ statsOpen: true })
+    case 'labelPins': return void run(edit('edit.labelPins', {}))
+    case 'addPrefix':
+      return st.set({
+        prompt: {
+          title: t('prefixTitle'),
+          label: t('prefixLabel'),
+          value: '',
+          onSubmit: (prefix) => void run(edit('edit.prefix', { prefix, add: true, elements: d?.selection.elements ?? [] }, d?.selection)),
+        },
+      })
+    case 'removePrefix': return void run(edit('edit.prefix', { add: false, elements: d?.selection.elements ?? [] }, d?.selection))
+    case 'removePinNumbers': return void run(edit('edit.removePinNumbers', {}))
+    case 'restoreFuses': return void run(edit('edit.restoreFuses', {}))
+    case 'pinWizard': return st.set({ pinWizard: 1 })
+    case 'powerSupply':
+      if (!d) return
+      return run(core<{ text: string }>('edit.powerSupply', { docId: d.id }).then((r) => beginPaste(r.text)))
+    case 'orderInputs': return st.set({ orderKind: 'inputs' })
+    case 'orderOutputs': return st.set({ orderKind: 'outputs' })
+    case 'orderMeasurements': return st.set({ orderKind: 'measurements' })
+    case 'inputsToDefault':
+      if (!d?.sim) return
+      return run(
+        core<Snapshot>('sim.inputsToDefault', { docId: d.id }).then((s) => {
+          st.setDoc(d.id, () => ({ sim: null }))
+          applySnapshot(s)
+          toast(t('inputsDefaultDone'))
+        }),
+      )
+    case 'fixtureRow':
+      if (!d?.sim) return
+      return run(core<{ rows: number }>('sim.fixtureRow', { docId: d.id }).then((r) => st.set({ fixtureRows: r.rows })))
+    case 'fixtureDone':
+      if (!d?.sim) return
+      return run(
+        (async () => {
+          const r = await core<{ text: string }>('sim.fixtureDone', { docId: d.id })
+          st.set({ fixtureRows: 0 })
+          await stopSim(d.id)
+          await beginPaste(r.text)
+        })(),
+      )
     case 'pathLen':
       if (!d) return
       return run(core<{ value: number }>('analyse.pathLen', { docId: d.id }).then((r) => toast(t('pathLenResult', r.value))))

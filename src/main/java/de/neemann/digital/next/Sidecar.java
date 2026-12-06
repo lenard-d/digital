@@ -305,6 +305,7 @@ public final class Sidecar {
         Simulation.register(this, handlers);
         Features.register(this, handlers);
         Tables.register(this, handlers);
+        EditTools.register(this, handlers);
     }
 
     private JSONObject renderItems(List<Movable> items) {
@@ -372,7 +373,7 @@ public final class Sidecar {
         return d;
     }
 
-    private DocumentSession editable(JSONObject p) {
+    DocumentSession editable(JSONObject p) {
         DocumentSession d = doc(p);
         Simulation s = simulations.get(d.getId());
         if (s != null)

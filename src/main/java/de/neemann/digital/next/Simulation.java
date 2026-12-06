@@ -21,6 +21,11 @@ import de.neemann.digital.gui.components.terminal.Keyboard;
 import de.neemann.digital.gui.components.terminal.Terminal;
 import de.neemann.digital.gui.components.terminal.TerminalInterface;
 import de.neemann.digital.undo.Modification;
+import de.neemann.digital.undo.Modifications;
+import de.neemann.digital.draw.shapes.InputShape;
+import de.neemann.digital.gui.components.modification.ModifyAttribute;
+import de.neemann.digital.testing.TestCaseDescription;
+import de.neemann.digital.testing.TestCaseElement;
 import de.neemann.digital.core.element.Keys;
 import de.neemann.digital.core.io.In;
 import de.neemann.digital.core.io.InValue;
@@ -81,6 +86,8 @@ public final class Simulation implements StatusInterface {
     private final ArrayList<Signal> signals = new ArrayList<>();
     private final ArrayList<String[]> pendingRows = new ArrayList<>();
     private boolean sentSignals;
+    private final StringBuilder fixture = new StringBuilder();
+    private int fixtureRows;
     private final ArrayList<Modification<Circuit>> postModifications = new ArrayList<>();
     private final java.util.LinkedHashMap<String, StringBuilder> terminals = new java.util.LinkedHashMap<>();
     private final java.util.LinkedHashMap<String, StringBuilder> keyboards = new java.util.LinkedHashMap<>();
@@ -115,6 +122,19 @@ public final class Simulation implements StatusInterface {
                     d.modify(m);
             return sidecar.snapshot(d);
         });
+        handlers.put("sim.inputsToDefault", p -> {
+            DocumentSession d = sidecar.doc(p);
+            Modification<Circuit> m = sim(sidecar, p).inputsToDefault();
+            Simulation s = sidecar.stopSimulation(d.getId());
+            d.getCircuit().clearState();
+            if (s != null)
+                for (Modification<Circuit> pm : s.postModifications)
+                    d.modify(pm);
+            d.modify(m);
+            return sidecar.snapshot(d);
+        });
+        handlers.put("sim.fixtureRow", p -> new JSONObject().put("rows", sim(sidecar, p).addFixtureRow()));
+        handlers.put("sim.fixtureDone", p -> new JSONObject().put("text", sim(sidecar, p).fixtureText()));
         handlers.put("sim.mouse", p -> sim(sidecar, p).mouse(p));
         handlers.put("sim.setValue", p -> sim(sidecar, p).setValue(p.getInt("element"), p.getString("value")));
         handlers.put("sim.step", p -> sim(sidecar, p).microStep());
@@ -566,6 +586,77 @@ public final class Simulation implements StatusInterface {
         });
         dirty = true;
         return null;
+    }
+
+    /**
+     * Makes the current input values the default values, like Digital's "Set input defaults".
+     *
+     * @return the modification
+     */
+    private Modification<Circuit> inputsToDefault() {
+        Modifications.Builder<Circuit> b = new Modifications.Builder<>(Lang.get("menu_actualToDefault"));
+        for (VisualElement ve : circuit.getElements())
+            if (ve.equalsDescription(In.DESCRIPTION) && ve.getShape() instanceof InputShape) {
+                ObservableValue ov = ((InputShape) ve.getShape()).getObservableValue();
+                if (ov != null) {
+                    InValue[] v = new InValue[1];
+                    sync.read(() -> v[0] = new InValue(ov));
+                    if (!v[0].equals(ve.getElementAttributes().get(Keys.INPUT_DEFAULT)))
+                        b.add(new ModifyAttribute<>(ve, Keys.INPUT_DEFAULT, v[0]));
+                }
+            }
+        return b.build();
+    }
+
+    /**
+     * Records the current inputs and outputs as one test line, like Digital's
+     * "Create behavior fixing test case".
+     *
+     * @return the number of recorded lines
+     */
+    private int addFixtureRow() {
+        if (model.getInputs().isEmpty() || model.getOutputs().isEmpty())
+            throw new IllegalStateException(Lang.get(model.getInputs().isEmpty() ? "err_analyseNoInputs" : "err_analyseNoOutputs"));
+        StringBuilder line = new StringBuilder();
+        sync.read(() -> {
+            if (fixture.length() == 0) {
+                StringBuilder head = new StringBuilder();
+                for (Signal s : model.getInputs())
+                    head.append(head.length() > 0 ? " " : "").append(s.getName());
+                for (Signal s : model.getOutputs())
+                    head.append(' ').append(s.getName());
+                fixture.append(head).append('\n');
+            }
+            for (Signal s : model.getInputs())
+                appendValue(line.append(line.length() > 0 ? " " : ""), s);
+            for (Signal s : model.getOutputs())
+                appendValue(line.append(' '), s);
+        });
+        fixture.append(line).append('\n');
+        return ++fixtureRows;
+    }
+
+    private static void appendValue(StringBuilder sb, Signal s) {
+        ObservableValue value = s.getValue();
+        if (value.isHighZ())
+            sb.append('Z');
+        else if (value.getBits() <= 3)
+            sb.append(value.getValue());
+        else
+            sb.append("0x").append(Long.toHexString(value.getValue()));
+    }
+
+    private String fixtureText() throws Exception {
+        if (fixtureRows == 0)
+            addFixtureRow();
+        VisualElement tc = new VisualElement(TestCaseElement.DESCRIPTION.getName())
+                .setShapeFactory(doc.getShapeFactory())
+                .setAttribute(Keys.TESTDATA, new TestCaseDescription(fixture.toString()));
+        ArrayList<de.neemann.digital.draw.elements.Movable> list = new ArrayList<>();
+        list.add(tc);
+        fixture.setLength(0);
+        fixtureRows = 0;
+        return EditTools.toClipboard(list);
     }
 
     private Object microStep() {

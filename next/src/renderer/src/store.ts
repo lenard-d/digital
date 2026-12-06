@@ -59,6 +59,12 @@ type Store = {
   shortcutsOpen: boolean
   settingsOpen: boolean
   statsOpen: boolean
+  /** A one-line question in a sheet, for example the prefix to add. */
+  prompt: { title: string; label: string; value: string; onSubmit: (v: string) => void } | null
+  orderKind: 'inputs' | 'outputs' | 'measurements' | null
+  /** Next pin number while the pin numbering mode is active. */
+  pinWizard: number | null
+  fixtureRows: number
   helpFor: string | null
   toasts: Toast[]
   recentElements: string[]
@@ -82,6 +88,10 @@ export const useStore = create<Store>((set) => ({
   shortcutsOpen: false,
   settingsOpen: false,
   statsOpen: false,
+  prompt: null,
+  orderKind: null,
+  pinWizard: null,
+  fixtureRows: 0,
   helpFor: null,
   toasts: [],
   recentElements: [],
