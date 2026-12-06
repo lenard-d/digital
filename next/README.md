@@ -26,7 +26,8 @@ pnpm typecheck
 pnpm test:e2e                       # UI tests; runs off screen, never takes the focus
 SHOTS=1 npx playwright test tests/screenshots.spec.ts   # writes ../docs/screenshots/after
 pnpm dist:mac                       # dist/mac-arm64/Digital Next.app (ad-hoc signed)
-node scripts/build-runtime.mjs linux-x64 && pnpm dist:linux   # AppImage and .deb
+node scripts/build-runtime.mjs linux-x64 && pnpm dist:linux   # AppImage and .deb (cross-build)
+node scripts/build-runtime.mjs windows-x64 && pnpm dist:win   # NSIS installer (cross-build)
 scripts/compat-check.sh <Digital.jar v0.31> <out> <folder>...  # compatibility with the original
 ```
 

@@ -1724,3 +1724,11 @@ input.readonly {
   font-size: var(--text-sm);
   color: var(--fg-muted);
 }
+/* Windows and Linux draw the native title bar and menu above the page. */
+:root[data-platform='other'] .titlebar {
+  -webkit-app-region: no-drag;
+  padding-left: var(--space-3);
+}
+:root[data-platform='other'] .settings-titlebar {
+  -webkit-app-region: no-drag;
+}

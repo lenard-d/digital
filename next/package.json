@@ -18,12 +18,8 @@
     "dist:mac": "pnpm build && electron-builder --mac --arm64",
     "dist:linux": "pnpm build && electron-builder --linux --x64",
     "test": "vitest run",
-    "test:e2e": "node scripts/background-electron.mjs && electron-vite build && playwright test"
-  },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "zustand": "^5.1.0"
+    "test:e2e": "node scripts/background-electron.mjs && electron-vite build && playwright test",
+    "dist:win": "pnpm build && electron-builder --win --x64"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
@@ -36,6 +32,14 @@
     "electron-vite": "^6.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "desktopName": "digital-next.desktop",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lenard-d/digital.git"
   }
 }

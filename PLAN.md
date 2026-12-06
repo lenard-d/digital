@@ -77,4 +77,6 @@ expressions, ordering, pin numbering, test case recording) are part of the new i
 | UI tests | 7 Playwright tests in Electron, run off screen |
 | File compatibility | Byte-identical saves for all example and test circuits (`CompatibilityTest`); same v0.31 test results for 330 examples and 9 own circuits after saving with Digital Next (`compat-check.sh`) |
 | macOS app | `~/Applications/Digital Next.app`, `de.lenard.digitalnext`, ad-hoc signed, bundled Java 25 runtime, `.dig` association, PDF manual |
-| Linux | AppImage and `.deb` built on macOS with a bundled Linux Temurin JRE; not run on Linux |
+| Linux | AppImage and `.deb` built on macOS with a bundled Linux Temurin JRE. The `.deb` was unpacked in an Ubuntu 24.04 x64 container: the bundled Java runs the core, opens a circuit and passes its tests. The Electron window was not started on Linux. |
+| Windows | NSIS installer built on macOS with a bundled Windows Temurin JRE; not run on Windows. |
+| CI | `.github/workflows/digital-next.yml` builds and tests all three platforms natively; not run yet. |

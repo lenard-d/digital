@@ -21,6 +21,7 @@ mac:
   target:
     - target: dir
     - target: zip
+    - target: dmg
   icon: build/icon.icns
   identity: null
   hardenedRuntime: false
@@ -39,6 +40,10 @@ mac:
     LSMinimumSystemVersion: "12.0"
 linux:
   category: Education;Electronics
+  executableName: digital-next
+  desktop:
+    entry:
+      StartupWMClass: digital-next
   target:
     - target: AppImage
     - target: deb
@@ -52,10 +57,14 @@ linux:
       to: examples
     - from: resources/docu
       to: docu
-    - from: resources/runtime-linux-x64
+    - from: resources/runtime
       to: runtime
 win:
-  target: nsis
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+  legalTrademarks: Digital Next is based on Digital by Helmut Neemann
   extraResources:
     - from: resources/sidecar
       to: sidecar
@@ -63,6 +72,27 @@ win:
       to: examples
     - from: resources/docu
       to: docu
-    - from: resources/runtime-windows-x64
+    - from: resources/runtime
       to: runtime
 afterPack: scripts/after-pack.cjs
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  license: build/license.txt
+publish: null
+deb:
+  # Electron's default dependencies plus fonts: the Java core measures text when it draws parts.
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - fontconfig
+    - fonts-dejavu-core
