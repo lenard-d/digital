@@ -318,6 +318,13 @@ public class VisualElement implements Drawable, Movable, AttributeListener {
     }
 
     /**
+     * @return the state of the elements inputs and outputs, null if no model is running
+     */
+    public IOState getIOState() {
+        return ioState;
+    }
+
+    /**
      * Sets the state of the elements inputs and outputs
      *
      * @param ioState actual state, if null VisualPart is reseted

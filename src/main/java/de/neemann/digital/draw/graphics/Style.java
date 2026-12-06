@@ -196,6 +196,13 @@ public final class Style {
     }
 
     /**
+     * @return the color key of this style or null if the style uses a fixed color
+     */
+    public ColorKey getColorKey() {
+        return colorKey;
+    }
+
+    /**
      * @return the Swing stroke which represents this style
      */
     public Stroke getStroke() {

@@ -1,0 +1,461 @@
+/*
+ * Copyright (c) 2026 Helmut Neemann, Digital Next contributors
+ * Use of this source code is governed by the GPL v3 license
+ * that can be found in the LICENSE file.
+ */
+package de.neemann.digital.next;
+
+import de.neemann.digital.core.BurnException;
+import de.neemann.digital.core.Model;
+import de.neemann.digital.core.ModelEvent;
+import de.neemann.digital.core.ModelEventType;
+import de.neemann.digital.core.ModelStateObserverTyped;
+import de.neemann.digital.core.NodeException;
+import de.neemann.digital.core.ObservableValue;
+import de.neemann.digital.core.SyncAccess;
+import de.neemann.digital.core.element.Keys;
+import de.neemann.digital.core.io.In;
+import de.neemann.digital.core.io.InValue;
+import de.neemann.digital.core.wiring.AsyncSeq;
+import de.neemann.digital.core.wiring.Clock;
+import de.neemann.digital.draw.elements.Circuit;
+import de.neemann.digital.draw.elements.IOState;
+import de.neemann.digital.draw.elements.PinException;
+import de.neemann.digital.draw.elements.VisualElement;
+import de.neemann.digital.draw.elements.Wire;
+import de.neemann.digital.draw.graphics.Vector;
+import de.neemann.digital.draw.model.AsyncSequentialClock;
+import de.neemann.digital.draw.model.ModelCreator;
+import de.neemann.digital.draw.model.RealTimeClock;
+import de.neemann.digital.draw.shapes.Drawable;
+import de.neemann.digital.gui.StatusInterface;
+import de.neemann.digital.lang.Lang;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.awt.Point;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * A running simulation of one document.
+ * Sends frames to the user interface at most every {@link #FRAME_MS} milliseconds.
+ */
+public final class Simulation implements StatusInterface {
+    /**
+     * Minimum time between two frames. 33ms gives about 30 frames per second,
+     * which is enough to follow blinking LEDs without loading the pipe.
+     */
+    private static final int FRAME_MS = 33;
+    private static final String DOC_ID = "docId";
+
+    private final Sidecar sidecar;
+    private final DocumentSession doc;
+    private final boolean micro;
+    private final ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1);
+    private final SnapshotRenderer renderer = new SnapshotRenderer();
+    private final HashSet<Object> highlighted = new HashSet<>();
+    private ModelCreator modelCreator;
+    private Model model;
+    private SyncAccess sync;
+    private Circuit circuit;
+    private volatile boolean dirty = true;
+    private volatile String status;
+    private boolean realTimeClockRunning;
+    private boolean sentGeometry;
+    private VisualElement dragged;
+
+    /**
+     * Registers the request handlers
+     *
+     * @param sidecar  the sidecar
+     * @param handlers the handler map
+     */
+    static void register(Sidecar sidecar, Map<String, Sidecar.Handler> handlers) {
+        handlers.put("sim.start", p -> {
+            DocumentSession d = sidecar.doc(p);
+            sidecar.stopSimulation(d.getId());
+            Simulation s = new Simulation(sidecar, d, p.optBoolean("micro"));
+            sidecar.getSimulations().put(d.getId(), s);
+            try {
+                s.start();
+            } catch (Exception e) {
+                sidecar.getSimulations().remove(d.getId());
+                s.stop();
+                return s.errorResult(e);
+            }
+            return s.frame(true);
+        });
+        handlers.put("sim.stop", p -> {
+            DocumentSession d = sidecar.doc(p);
+            sidecar.stopSimulation(d.getId());
+            d.getCircuit().clearState();
+            return sidecar.snapshot(d);
+        });
+        handlers.put("sim.mouse", p -> sim(sidecar, p).mouse(p));
+        handlers.put("sim.setValue", p -> sim(sidecar, p).setValue(p.getInt("element"), p.getString("value")));
+        handlers.put("sim.step", p -> sim(sidecar, p).microStep());
+        handlers.put("sim.runToBreak", p -> sim(sidecar, p).runToBreak());
+        handlers.put("sim.clock", p -> sim(sidecar, p).toggleClock());
+        handlers.put("sim.key", p -> sim(sidecar, p).key(p.getInt("code"), p.getBoolean("pressed")));
+    }
+
+    private static Simulation sim(Sidecar sidecar, JSONObject p) {
+        Simulation s = sidecar.getSimulations().get(p.getInt(DOC_ID));
+        if (s == null)
+            throw new IllegalStateException("simulation is not running");
+        return s;
+    }
+
+    private Simulation(Sidecar sidecar, DocumentSession doc, boolean micro) {
+        this.sidecar = sidecar;
+        this.doc = doc;
+        this.micro = micro;
+    }
+
+    private void start() throws Exception {
+        Circuit c = doc.getCircuit();
+        modelCreator = new ModelCreator(c, doc.getLibrary());
+        model = modelCreator.createModel(true);
+        model.setRecoverFromOscillation(c.getAttributes().get(Keys.RECOVER_FROM_OSCILLATION));
+
+        realTimeClockRunning = false;
+        if (!micro) {
+            int threadRunnerCount = 0;
+            for (Clock clock : model.getClocks()) {
+                if (clock.getFrequency() > 0) {
+                    RealTimeClock rtc = new RealTimeClock(model, clock, executor, this);
+                    if (rtc.isThreadRunner()) threadRunnerCount++;
+                    realTimeClockRunning = true;
+                }
+            }
+            if (threadRunnerCount > 1)
+                throw new RuntimeException(Lang.get("err_moreThanOneFastClock"));
+        } else {
+            AsyncSeq ai = model.getAsyncInfos();
+            if (ai != null) {
+                if (ai.getFrequency() > 0) {
+                    if (!model.getClocks().isEmpty())
+                        throw new RuntimeException(Lang.get("err_clocksNotAllowedInAsyncMode"));
+                    model.addObserver(new AsyncSequentialClock(model, ai, executor));
+                    realTimeClockRunning = true;
+                }
+                model.setAsyncMode();
+            }
+        }
+
+        sync = model.createSync(micro);
+        circuit = c.getAttributes().get(Keys.IS_GENERIC) ? modelCreator.getCircuit() : c;
+
+        model.addObserver(new ModelStateObserverTyped() {
+            @Override
+            public void handleEvent(ModelEvent event) {
+                if (event.getType() == ModelEventType.ERROR_OCCURRED) {
+                    Exception cause = event.getCause();
+                    executor.execute(() -> reportError(cause));
+                } else if (event.getType() == ModelEventType.MICROSTEP && micro) {
+                    synchronized (highlighted) {
+                        highlighted.clear();
+                        ArrayList<Drawable> list = new ArrayList<>();
+                        modelCreator.addNodeElementsTo(model.nodesToUpdate(), list);
+                        highlighted.addAll(list);
+                    }
+                }
+                dirty = true;
+            }
+
+            @Override
+            public ModelEventType[] getEvents() {
+                return new ModelEventType[]{ModelEventType.STEP, ModelEventType.MICROSTEP, ModelEventType.BREAK,
+                        ModelEventType.CHECKBURN, ModelEventType.ERROR_OCCURRED, ModelEventType.RUN_TO_BREAK_TIMEOUT};
+            }
+        });
+
+        model.init();
+        if (micro) {
+            synchronized (highlighted) {
+                ArrayList<Drawable> list = new ArrayList<>();
+                modelCreator.addNodeElementsTo(model.nodesToUpdate(), list);
+                highlighted.addAll(list);
+            }
+        }
+        status = Lang.get("msg_N_nodes", model.size());
+        executor.scheduleAtFixedRate(this::pump, FRAME_MS, FRAME_MS, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * Stops the simulation
+     */
+    void stop() {
+        executor.shutdownNow();
+        if (model != null)
+            model.close();
+        doc.getCircuit().clearState();
+    }
+
+    @Override
+    public void setStatus(String message) {
+        status = message;
+        dirty = true;
+    }
+
+    private void pump() {
+        if (!dirty)
+            return;
+        dirty = false;
+        try {
+            sidecar.getProtocol().event("sim.frame", frame(false));
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private synchronized JSONObject frame(boolean full) {
+        HashSet<Object> hl;
+        synchronized (highlighted) {
+            hl = new HashSet<>(highlighted);
+        }
+        JSONObject r = renderer.render(doc, circuit, sync, hl);
+        JSONObject f = new JSONObject();
+        f.put(DOC_ID, doc.getId());
+        boolean sendGeometry = full || !sentGeometry;
+        sentGeometry = true;
+        if (sendGeometry) {
+            f.put("elements", r.getJSONArray("elements"));
+            f.put("wires", r.getJSONArray("wires"));
+        } else {
+            f.put("ek", keys(r.getJSONArray("elements")));
+            f.put("wk", keys(r.getJSONArray("wires")));
+            f.put("svgs", svgs(r));
+        }
+        f.put("running", model.isRunning());
+        f.put("micro", micro);
+        f.put("realTime", realTimeClockRunning);
+        f.put("canStep", micro && model.isRunning() && model.needsUpdate());
+        f.put("canRunToBreak", !realTimeClockRunning && model.isRunToBreakAllowed());
+        f.put("clocks", model.getClocks().size());
+        if (status != null)
+            f.put("status", status);
+        return f;
+    }
+
+    private static JSONArray keys(JSONArray items) {
+        JSONArray k = new JSONArray();
+        for (int i = 0; i < items.length(); i++)
+            k.put(items.getJSONObject(i).getString("k"));
+        return k;
+    }
+
+    private static JSONObject svgs(JSONObject r) {
+        JSONObject s = new JSONObject();
+        for (String name : new String[]{"elements", "wires"}) {
+            JSONArray items = r.getJSONArray(name);
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject o = items.getJSONObject(i);
+                if (o.has("svg"))
+                    s.put(o.getString("k"), o.getString("svg"));
+            }
+        }
+        return s;
+    }
+
+    private void reportError(Exception cause) {
+        JSONObject e = errorResult(cause);
+        e.put(DOC_ID, doc.getId());
+        sidecar.getProtocol().event("sim.error", e);
+        dirty = true;
+    }
+
+    /**
+     * Creates the error description and marks the elements that caused it
+     *
+     * @param cause the cause
+     * @return the JSON object
+     */
+    private JSONObject errorResult(Exception cause) {
+        Circuit c = circuit != null ? circuit : doc.getCircuit();
+        HashSet<Object> items = new HashSet<>();
+        if (cause instanceof NodeException) {
+            NodeException e = (NodeException) cause;
+            addWires(c, e.getValues(), items);
+            if (e.getVisualElement() != null)
+                items.add(e.getVisualElement());
+            if (modelCreator != null) {
+                ArrayList<Drawable> list = new ArrayList<>();
+                modelCreator.addNodeElementsTo(e.getNodes(), list);
+                items.addAll(list);
+            }
+        } else if (cause instanceof PinException) {
+            PinException e = (PinException) cause;
+            if (e.getVisualElement() != null)
+                items.add(e.getVisualElement());
+            if (e.getNet() != null)
+                items.addAll(e.getNet().getWires());
+        } else if (cause instanceof BurnException) {
+            addWires(c, ((BurnException) cause).getValues(), items);
+        }
+        JSONArray el = new JSONArray();
+        List<VisualElement> elements = c.getElements();
+        for (int i = 0; i < elements.size(); i++)
+            if (items.contains(elements.get(i)))
+                el.put(i);
+        JSONArray wi = new JSONArray();
+        List<Wire> wires = c.getWires();
+        for (int i = 0; i < wires.size(); i++)
+            if (items.contains(wires.get(i)))
+                wi.put(i);
+        JSONObject o = new JSONObject();
+        o.put("error", ErrorText.of(cause));
+        o.put("errorElements", el);
+        o.put("errorWires", wi);
+        return o;
+    }
+
+    private static void addWires(Circuit c, Iterable<ObservableValue> values, HashSet<Object> items) {
+        if (values == null)
+            return;
+        HashSet<ObservableValue> ov = new HashSet<>();
+        for (ObservableValue v : values)
+            ov.add(v);
+        for (Wire w : c.getWires())
+            if (ov.contains(w.getValue()))
+                items.add(w);
+    }
+
+    private VisualElement interactiveAt(Vector pos) {
+        for (VisualElement ve : circuit.getElementListAt(pos, false))
+            if (ve.isInteractive())
+                return ve;
+        return null;
+    }
+
+    private Object mouse(JSONObject p) {
+        String type = p.getString("type");
+        Vector pos = new Vector(p.getInt("x"), p.getInt("y"));
+        Point screen = new Point(p.optInt("sx"), p.optInt("sy"));
+        JSONObject result = new JSONObject();
+        switch (type) {
+            case "press":
+                dragged = interactiveAt(pos);
+                if (dragged != null)
+                    dragged.elementPressed(null, screen, pos, sync);
+                break;
+            case "release":
+                if (dragged != null)
+                    dragged.elementReleased(null, screen, pos, sync);
+                dragged = null;
+                break;
+            case "drag":
+                if (dragged != null)
+                    dragged.elementDragged(null, screen, pos, sync);
+                break;
+            case "click":
+                VisualElement ve = interactiveAt(pos);
+                if (ve != null) {
+                    if (isMultiBitInput(ve)) {
+                        result.put("editValue", describeInput(ve));
+                    } else {
+                        try {
+                            ve.elementClicked(null, screen, pos, sync);
+                        } catch (RuntimeException e) {
+                            result.put("notice", Lang.get("msg_errorCalculatingStep"));
+                        }
+                    }
+                }
+                break;
+            default:
+                break;
+        }
+        dirty = true;
+        return result;
+    }
+
+    private static boolean isMultiBitInput(VisualElement ve) {
+        return ve.equalsDescription(In.DESCRIPTION) && ve.getElementAttributes().getBits() > 1;
+    }
+
+    private JSONObject describeInput(VisualElement ve) {
+        IOState io = ve.getIOState();
+        ObservableValue v = io.getOutput(0);
+        JSONObject o = new JSONObject();
+        o.put("element", circuit.getElements().indexOf(ve));
+        o.put("label", ve.getElementAttributes().getLabel());
+        o.put("bits", v.getBits());
+        o.put("highZ", ve.getElementAttributes().get(Keys.IS_HIGH_Z));
+        String[] text = new String[1];
+        sync.read(() -> text[0] = new InValue(v).toString());
+        o.put("value", text[0]);
+        o.put("x", ve.getPos().x);
+        o.put("y", ve.getPos().y);
+        return o;
+    }
+
+    private Object setValue(int index, String text) throws Exception {
+        VisualElement ve = circuit.getElements().get(index);
+        IOState io = ve.getIOState();
+        if (io == null)
+            return null;
+        ObservableValue v = io.getOutput(0);
+        InValue iv = new InValue(text.trim());
+        sync.modify(() -> {
+            if (iv.isHighZ())
+                v.setToHighZ();
+            else
+                v.setValue(iv.getValue());
+        });
+        dirty = true;
+        return null;
+    }
+
+    private Object microStep() {
+        if (model.needsUpdate())
+            sync.modify(() -> model.doMicroStep(false));
+        dirty = true;
+        return frame(false);
+    }
+
+    private Object runToBreak() {
+        Model.BreakInfo info = micro ? model.runToBreakMicro() : model.runToBreak();
+        if (info != null)
+            status = Lang.get("stat_clocks", info.getSteps(), info.getLabel());
+        dirty = true;
+        return frame(false);
+    }
+
+    private Object toggleClock() {
+        if (realTimeClockRunning)
+            return null;
+        ArrayList<Clock> cl = model.getClocks();
+        if (cl.size() == 1) {
+            Runnable r = () -> {
+                ObservableValue clkVal = cl.get(0).getClockOutput();
+                clkVal.setBool(!clkVal.getBool());
+            };
+            if (micro)
+                model.modifyWithoutDoStep(r);
+            else
+                model.modify(r);
+        }
+        dirty = true;
+        return null;
+    }
+
+    private Object key(int code, boolean pressed) {
+        de.neemann.digital.core.io.Button b = model.getButtonToMap(code);
+        if (b != null)
+            model.modify(() -> b.setPressed(pressed));
+        dirty = true;
+        return null;
+    }
+
+    /**
+     * @return the model, null if not running
+     */
+    Model getModel() {
+        return model;
+    }
+}

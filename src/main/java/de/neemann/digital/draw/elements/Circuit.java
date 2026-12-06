@@ -301,18 +301,7 @@ public class Circuit implements Copyable<Circuit> {
      * @param presentationMode if true the test cases are omitted
      */
     public void drawTo(Graphic graphic, Collection<Drawable> highLighted, Style highlight, SyncAccess modelSync, boolean presentationMode) {
-        if (!dotsPresent) {
-            new DotCreator(wires).applyDots();
-            dotsPresent = true;
-        }
-
-        // reads the models state which is a fast operation
-        modelSync.read(() -> {
-            for (Wire w : wires)
-                w.readObservableValues();
-            for (VisualElement p : visualElements)
-                p.getShape().readObservableValues();
-        });
+        prepareDrawing(modelSync);
 
         // after that draw the model which is rather slow
         graphic.openGroup();
@@ -328,7 +317,38 @@ public class Circuit implements Copyable<Circuit> {
         }
     }
 
-    private boolean hideInPresentationMode(VisualElement ve) {
+    /**
+     * Creates the wire dots if required and reads the state of the running model.
+     * Must be called before the wires and elements are drawn one by one.
+     *
+     * @param modelSync used to access the running model
+     */
+    public void prepareDrawing(SyncAccess modelSync) {
+        if (!dotsPresent) {
+            new DotCreator(wires).applyDots();
+            dotsPresent = true;
+        }
+
+        // reads the models state which is a fast operation
+        modelSync.read(() -> {
+            for (Wire w : wires)
+                w.readObservableValues();
+            for (VisualElement p : visualElements)
+                p.getShape().readObservableValues();
+        });
+    }
+
+    /**
+     * Returns true if the given element is hidden in presentation mode
+     *
+     * @param ve the element
+     * @return true if hidden
+     */
+    public static boolean isHiddenInPresentationMode(VisualElement ve) {
+        return hideInPresentationMode(ve);
+    }
+
+    private static boolean hideInPresentationMode(VisualElement ve) {
         return ve.equalsDescription(TestCaseElement.DESCRIPTION)
                 || ve.equalsDescription(GenericInitCode.DESCRIPTION)
                 || ve.equalsDescription(AsyncSeq.DESCRIPTION);
