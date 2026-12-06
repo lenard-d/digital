@@ -1658,3 +1658,69 @@ input.readonly {
   padding: 1px;
   flex: none;
 }
+/* full screen: no traffic lights, so no space for them */
+:root[data-fullscreen='true'] .titlebar {
+  padding-left: var(--space-3);
+}
+
+/* ---------- settings window ---------- */
+.settings-window {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-sidebar);
+}
+:root[data-opaque='true'] .settings-window {
+  background: var(--bg-window);
+}
+.settings-titlebar {
+  -webkit-app-region: drag;
+  height: var(--titlebar-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.settings-titlebar .segmented {
+  -webkit-app-region: no-drag;
+}
+.settings-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+.setting {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+.setting > label {
+  color: var(--fg-muted);
+  text-align: right;
+  font-size: var(--text-sm);
+}
+.setting.bool {
+  grid-template-columns: 180px 1fr;
+}
+.setting.bool > input {
+  justify-self: end;
+}
+.setting.bool > label {
+  text-align: left;
+  color: var(--fg);
+  font-size: var(--text-md);
+}
+.setting.disabled {
+  opacity: 0.45;
+}
+.settings-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-5) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}

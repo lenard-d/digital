@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CloseIcon, PlusIcon } from './shell/Icon'
-import { useActiveDoc, useStore, applyFrame, toast, type DocState } from './store'
+import { activeDoc, useActiveDoc, useStore, applyFrame, toast, type DocState } from './store'
 import { Canvas } from './canvas/Canvas'
 import { Palette } from './palette/Palette'
 import { Inspector } from './inspector/Inspector'
@@ -16,7 +16,6 @@ import { ShortcutsSheet } from './shell/ShortcutsSheet'
 import { ComponentHelp } from './shell/ComponentHelp'
 import { useMenuSync } from './shell/menuSync'
 import { applyUiSettings } from './shell/uiSettings'
-import { SettingsSheet } from './shell/SettingsSheet'
 import { StatsSheet } from './shell/StatsSheet'
 import { OrderSheet } from './shell/OrderSheet'
 import { PromptSheet } from './shell/PromptSheet'
@@ -28,7 +27,7 @@ import { setLanguage, t } from '../../shared/i18n'
 export function App(): React.JSX.Element {
   const doc = useActiveDoc()
   const docs = useStore((s) => s.docs)
-  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, settingsOpen, svgSettingsOpen, statsOpen, orderKind, prompt, memoryOf, fsmOpen, helpFor, toasts } = useStore()
+  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, statsOpen, orderKind, prompt, memoryOf, fsmOpen, helpFor, toasts } = useStore()
   const [ready, setReady] = useState(false)
   const [dropping, setDropping] = useState(false)
   useMenuSync()
@@ -55,6 +54,14 @@ export function App(): React.JSX.Element {
         )
       }),
       installShortcuts(),
+      dn.onSettingsChanged(() => {
+        void applyUiSettings()
+        const d = activeDoc()
+        if (d) run(core('doc.snapshot', { docId: d.id, full: true }).then((sn) => applySnapshot(sn as Snapshot)))
+      }),
+      dn.onFullScreen((full) => {
+        document.documentElement.dataset.fullscreen = String(full)
+      }),
       (() => {
         // A file changed by another program (or the classic window) is reloaded when the user comes back.
         const onFocus = (): void => run(refreshFromDisk())
@@ -124,8 +131,6 @@ export function App(): React.JSX.Element {
       {fsmOpen && <FsmEditor path={fsmOpen.path} />}
       {analysisOpen && (doc || analysisOpen !== 'circuit') && <AnalysisView doc={doc} mode={analysisOpen} />}
       {shortcutsOpen && <ShortcutsSheet />}
-      {settingsOpen && <SettingsSheet />}
-      {svgSettingsOpen && <SettingsSheet kind="svgSettings" />}
       {statsOpen && doc && <StatsSheet doc={doc} />}
       {orderKind && doc && <OrderSheet doc={doc} kind={orderKind} />}
       {prompt && <PromptSheet key={prompt.title} />}
@@ -239,7 +244,7 @@ function SimBar({ doc }: { doc: DocState }): React.JSX.Element | null {
     <div className="simbar">
       <span className="live-dot" aria-hidden />
       <strong>{sim.micro ? t('runningMicro') : t('running')}</strong>
-      <span className="msg">{t('editLocked')}</span>
+      <span className="msg" />
       {sim.micro && (
         <button type="button" onClick={() => runCommand('simStep')} disabled={!sim.canStep} title="V">
           {t('step')}

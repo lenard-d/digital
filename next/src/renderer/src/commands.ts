@@ -31,14 +31,17 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'openPath': return run(openPath(String(arg)))
     case 'save': return void run(save())
     case 'saveAs': return void run(save(d, true))
-    case 'closeTab': return run(closeDoc())
+    case 'closeTab':
+      // ⌘W on an empty window closes the window, as in other Mac apps.
+      if (!d) return void dn.closeOk()
+      return run(closeDoc())
     case 'exportSvg': return run(exportImage('svg'))
     case 'exportPng': return run(exportImage('png'))
     case 'exportPngLarge': return run(exportImage('pngLarge'))
     case 'exportVhdl': return run(exportHdl('vhdl'))
     case 'exportVerilog': return run(exportHdl('verilog'))
     case 'exportZip': return run(exportZip())
-    case 'svgSettings': return st.set({ svgSettingsOpen: true })
+    case 'svgSettings': return void dn.openSettings('svg')
     case 'gifStart':
       if (!d?.sim) return
       return run(
@@ -176,7 +179,7 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'manual':
       return run(dn.openManual(st.language).then((ok: boolean) => !ok && toast(t('manualMissing'), 'error')))
     case 'welcome': return st.set({ activeId: null })
-    case 'settings': return st.set({ settingsOpen: true })
+    case 'settings': return void dn.openSettings('general')
     case 'about': return st.set({ shortcutsOpen: true })
   }
 }

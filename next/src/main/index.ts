@@ -113,7 +113,11 @@ function createWindow(): void {
   })
   win.on('closed', () => {
     mainWindow = null
+    settingsWindow?.close()
   })
+  // In full screen the traffic lights are gone; the title bar drops their space.
+  win.on('enter-full-screen', () => win.webContents.send('app:fullscreen', true))
+  win.on('leave-full-screen', () => win.webContents.send('app:fullscreen', false))
 
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
@@ -122,6 +126,47 @@ function createWindow(): void {
     shell.openExternal(url)
     return { action: 'deny' }
   })
+}
+
+// ---------- settings window ----------
+
+let settingsWindow: BrowserWindow | null = null
+
+/** Settings live in their own window, like other Mac apps. */
+function openSettings(page: 'general' | 'svg'): void {
+  if (settingsWindow) {
+    settingsWindow.webContents.send('settings:page', page)
+    settingsWindow.focus()
+    return
+  }
+  const win = new BrowserWindow({
+    width: 560,
+    height: 640,
+    minWidth: 460,
+    minHeight: 400,
+    show: false,
+    title: t('settings').replace(/\s*…$/, ''),
+    titleBarStyle: isMac ? 'hiddenInset' : 'default',
+    trafficLightPosition: isMac ? { x: 16, y: 15 } : undefined,
+    vibrancy: isMac && !background ? 'sidebar' : undefined,
+    backgroundColor: isMac ? '#00000000' : nativeTheme.shouldUseDarkColors ? '#1e1e1f' : '#f5f5f4',
+    fullscreenable: false,
+    webPreferences: {
+      offscreen: background,
+      additionalArguments: [`--dn-theme=${nativeTheme.shouldUseDarkColors ? 'dark' : 'light'}`, ...(background ? ['--dn-opaque'] : [])],
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+    },
+  })
+  settingsWindow = win
+  if (!background) win.once('ready-to-show', () => win.show())
+  win.on('closed', () => {
+    settingsWindow = null
+  })
+  const hash = `settings-${page}`
+  if (process.env.ELECTRON_RENDERER_URL) win.loadURL(`${process.env.ELECTRON_RENDERER_URL}#${hash}`)
+  else win.loadFile(join(__dirname, '../renderer/index.html'), { hash })
 }
 
 // ---------- menu ----------
@@ -156,7 +201,7 @@ function buildMenu(): void {
       submenu: [
         { label: t('about'), click: () => send('about') },
         { type: 'separator' },
-        { label: t('settings'), accelerator: 'CmdOrCtrl+,', click: () => send('settings') },
+        { label: t('settings'), accelerator: 'CmdOrCtrl+,', click: () => openSettings('general') },
         { type: 'separator' },
         { role: 'services' },
         { type: 'separator' },
@@ -198,7 +243,7 @@ function buildMenu(): void {
       if (!app.isPackaged) submenu.push({ role: 'toggleDevTools' })
     }
     if (!isMac && m.label === 'menuEdit') {
-      submenu.push({ type: 'separator' }, { label: t('settings'), accelerator: 'CmdOrCtrl+,', click: () => send('settings') })
+      submenu.push({ type: 'separator' }, { label: t('settings'), accelerator: 'CmdOrCtrl+,', click: () => openSettings('general') })
     }
     template.push({ label: t(m.label), submenu })
   }
@@ -209,7 +254,7 @@ function buildMenu(): void {
 
 /** Tells the renderer which palette to use. Follows the system unless the user chose one. */
 function sendTheme(): void {
-  mainWindow?.webContents.send('app:theme', nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
+  for (const w of [mainWindow, settingsWindow]) w?.webContents.send('app:theme', nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
 }
 nativeTheme.on('updated', sendTheme)
 
@@ -321,6 +366,10 @@ function registerIpc(): void {
     const wc = e.sender
     if (['undo', 'redo', 'cut', 'copy', 'paste', 'selectAll'].includes(cmd)) wc[cmd]()
   })
+
+  ipcMain.handle('settings:open', (_e, page: 'general' | 'svg') => openSettings(page ?? 'general'))
+  // A change in the settings window reaches the editor, which applies colors and grid.
+  ipcMain.handle('settings:changed', () => mainWindow?.webContents.send('settings:changed'))
 
   ipcMain.handle('clipboard:read', () => clipboard.readText())
   ipcMain.handle('clipboard:write', (_e, text: string) => clipboard.writeText(text))

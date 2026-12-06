@@ -101,7 +101,6 @@ export function Inspector({ doc }: { doc: DocState }): React.JSX.Element {
         </button>
       )}
       {showHelp && data?.help && <div className="inspector-help" dangerouslySetInnerHTML={{ __html: data.help }} />}
-      {target === -1 && <p className="inspector-note">{t('nothingSelected')}</p>}
       {target === -1 && <SymbolPreview doc={doc} />}
       {body}
     </aside>

@@ -16,6 +16,8 @@ import de.neemann.digital.draw.graphics.ColorKey;
 import de.neemann.digital.draw.graphics.ColorScheme;
 import de.neemann.digital.draw.model.InverterConfig;
 import de.neemann.digital.testing.TestCaseDescription;
+import de.neemann.digital.lang.Lang;
+import de.neemann.gui.language.Language;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -119,6 +121,13 @@ public final class AttributeCodec {
                 o.put("isDefault", c.equals(d));
                 o.put("default", String.format(Locale.ROOT, "#%02x%02x%02x%02x", d.getRed(), d.getGreen(), d.getBlue(), d.getAlpha()));
             }
+        } else if (value instanceof Language) {
+            o.put(TYPE, "enum");
+            JSONArray opts = new JSONArray();
+            for (Language l : Lang.getBundle().getSupportedLanguages())
+                opts.put(new JSONObject().put(VALUE, l.getName()).put("label", l.toString()));
+            o.put("options", opts);
+            o.put(VALUE, ((Language) value).getName());
         } else if (value instanceof ColorScheme) {
             ColorScheme cs = (ColorScheme) value;
             o.put(TYPE, "colorscheme");
@@ -219,6 +228,12 @@ public final class AttributeCodec {
             return parseColor(json.toString());
         if (old instanceof File)
             return new File(json.toString());
+        if (old instanceof Language) {
+            for (Language l : Lang.getBundle().getSupportedLanguages())
+                if (l.getName().equals(json.toString()))
+                    return l;
+            return null;
+        }
         if (old instanceof ColorScheme) {
             ColorScheme.Builder b = new ColorScheme.Builder((ColorScheme) old);
             JSONObject colors = (JSONObject) json;

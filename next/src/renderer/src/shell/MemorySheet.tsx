@@ -47,7 +47,6 @@ export function MemorySheet({ doc, element }: { doc: DocState; element: number }
           </button>
         </header>
         <div className="panel-body">
-          <p className="muted small">{t('memoryHint')}</p>
           <table className="data-table memory">
             <thead>
               <tr>

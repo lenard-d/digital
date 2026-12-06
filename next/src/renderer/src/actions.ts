@@ -5,7 +5,8 @@ import { t } from '../../shared/i18n'
 
 function fileName(path: string | null): string {
   if (!path) return t('untitled')
-  return path.split(/[\\/]/).pop() ?? path
+  // The tab shows the name without ".dig"; the full path is in the tooltip.
+  return (path.split(/[\\/]/).pop() ?? path).replace(/\.dig$/i, '')
 }
 
 export const docTitle = (d: DocState): string => fileName(d.snapshot.file)

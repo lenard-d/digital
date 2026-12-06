@@ -59,11 +59,14 @@ public final class LibraryCatalog {
                 tip = Lang.getNull("elem_" + n.getName() + "_tt");
             if (tip != null)
                 o.put("description", tip);
-            if (!n.isCustom()) {
+            // Custom components (circuits in the folder) get their symbol too; loading them reads the file.
+            if (!n.isCustom() || n.isUnique()) {
                 try {
+                    if (n.isCustom())
+                        n.getDescription();
                     VisualElement ve = new VisualElement(n.getName()).setShapeFactory(shapeFactory);
                     o.put("icon", SnapshotRenderer.renderStandalone(ve));
-                } catch (RuntimeException e) {
+                } catch (Exception e) {
                     // no icon
                 }
             }

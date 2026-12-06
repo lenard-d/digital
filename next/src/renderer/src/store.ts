@@ -62,10 +62,8 @@ type Store = {
   analysisTable: (TruthTableResult & { tableId: number }) | null
   fsmOpen: { path: string | null } | null
   shortcutsOpen: boolean
-  settingsOpen: boolean
   statsOpen: boolean
   showGrid: boolean
-  svgSettingsOpen: boolean
   /** A one-line question in a sheet, for example the prefix to add. */
   prompt: { title: string; label: string; value: string; onSubmit: (v: string) => void } | null
   orderKind: 'inputs' | 'outputs' | 'measurements' | null
@@ -98,10 +96,8 @@ export const useStore = create<Store>((set) => ({
   analysisTable: null,
   fsmOpen: null,
   shortcutsOpen: false,
-  settingsOpen: false,
   statsOpen: false,
   showGrid: true,
-  svgSettingsOpen: false,
   prompt: null,
   orderKind: null,
   pinWizard: null,

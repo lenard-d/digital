@@ -173,3 +173,25 @@ test('state machine: add states, connect them, create the truth table', async ()
   await expect(win.locator('.analysis')).toContainText('Y')
   await quit(app)
 })
+
+test('settings open in their own window; custom parts have symbols; ⌘W closes an empty window', async () => {
+  const { app, win } = await launch()
+  await command(app, 'openPath', require('node:path').resolve(__dirname, '../../src/main/dig/combinatorial/Adder8bit.dig'))
+  await expect(win.locator('.elements > g')).not.toHaveCount(0)
+  // custom components from the folder show their symbol in the palette
+  const custom = win.locator('.palette-item', { hasText: 'Comp7485' }).first()
+  await custom.scrollIntoViewIfNeeded()
+  await expect(custom.locator('svg.element-icon')).toHaveCount(1)
+  await win.screenshot({ path: 'test-results/palette-custom.png' })
+
+  const settingsPromise = app.waitForEvent('window')
+  await command(app, 'settings')
+  const settings = await settingsPromise
+  await settings.locator('.settings-list .setting').first().waitFor()
+  await expect(settings.locator('#s-Language option')).not.toHaveCount(0)
+  await settings.screenshot({ path: 'test-results/settings-window.png' })
+
+  await command(app, 'closeTab')
+  await expect(win.locator('.tab')).toHaveCount(0)
+  await quit(app)
+})

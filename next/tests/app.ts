@@ -14,7 +14,14 @@ export async function launch(): Promise<{ app: ElectronApplication; win: Page }>
 }
 
 export function command(app: ElectronApplication, id: string, arg?: unknown): Promise<void> {
-  return app.evaluate(({ BrowserWindow }, [i, a]) => BrowserWindow.getAllWindows()[0].webContents.send('menu:command', i, a), [id, arg] as const)
+  // the editor window is the one without "#settings" in its address
+  return app.evaluate(
+    ({ BrowserWindow }, [i, a]) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => !w.webContents.getURL().includes('#settings'))!
+        .webContents.send('menu:command', i, a),
+    [id, arg] as const,
+  )
 }
 
 /** Screen position of a pin, computed from the document state and the canvas view. */
