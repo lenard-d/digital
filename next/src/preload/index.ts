@@ -31,6 +31,19 @@ const api = {
   pathForFile: (file: File) => webUtils.getPathForFile(file),
 }
 
+// Apply the theme before the first paint, then follow changes.
+const themeArg = process.argv.find((a) => a.startsWith('--dn-theme='))
+/** Runs f now if the document element exists, else as soon as it does. */
+function onRoot(f: (root: HTMLElement) => void): void {
+  if (document.documentElement) f(document.documentElement)
+  else document.addEventListener('readystatechange', () => document.documentElement && f(document.documentElement), { once: true })
+}
+const applyTheme = (t: string): void => onRoot((r) => (r.dataset.theme = t))
+if (themeArg) applyTheme(themeArg.split('=')[1])
+// Off-screen rendering has no window material behind the page, so paint an opaque background.
+if (process.argv.includes('--dn-opaque')) onRoot((r) => (r.dataset.opaque = 'true'))
+ipcRenderer.on('app:theme', (_e, t: string) => applyTheme(t))
+
 contextBridge.exposeInMainWorld('dn', api)
 
 export type DnApi = typeof api

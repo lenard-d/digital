@@ -4,7 +4,7 @@
  * --dig-* colors are used by the SVG fragments from the simulation core.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
@@ -73,49 +73,49 @@
   --dig-highlight: #0a64e6;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-window: #1d1d1f;
-    --bg-sidebar: rgba(34, 34, 36, 0.66);
-    --bg-canvas: #18181a;
-    --bg-raised: #2a2a2d;
-    --bg-control: #3a3a3d;
-    --bg-hover: rgba(255, 255, 255, 0.07);
-    --bg-selected: rgba(80, 150, 255, 0.2);
-    --fg: #ececee;
-    --fg-muted: #a1a1a6;
-    --fg-faint: #6e6e73;
-    --border: rgba(255, 255, 255, 0.1);
-    --border-strong: rgba(255, 255, 255, 0.18);
-    --accent: #3f8cff;
-    --accent-fg: #ffffff;
-    --accent-soft: rgba(63, 140, 255, 0.2);
-    --live: #34c759;
-    --live-soft: rgba(52, 199, 89, 0.16);
-    --danger: #ff5a4f;
-    --danger-soft: rgba(255, 90, 79, 0.14);
-    --ok: #34c759;
-    --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.5);
-    --grid-dot: #3a3a3e;
+/* Dark theme. The main process sets data-theme from the system setting or the View menu. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-window: #1d1d1f;
+  --bg-sidebar: rgba(34, 34, 36, 0.66);
+  --bg-canvas: #18181a;
+  --bg-raised: #2a2a2d;
+  --bg-control: #3a3a3d;
+  --bg-hover: rgba(255, 255, 255, 0.07);
+  --bg-selected: rgba(80, 150, 255, 0.2);
+  --fg: #ececee;
+  --fg-muted: #a1a1a6;
+  --fg-faint: #6e6e73;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --accent: #3f8cff;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(63, 140, 255, 0.2);
+  --live: #34c759;
+  --live-soft: rgba(52, 199, 89, 0.16);
+  --danger: #ff5a4f;
+  --danger-soft: rgba(255, 90, 79, 0.14);
+  --ok: #34c759;
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.5);
+  --grid-dot: #3a3a3e;
 
-    --dig-background: #18181a;
-    --dig-grid: #333336;
-    --dig-main: #e3e3e6;
-    --dig-disabled: #4a4a4e;
-    --dig-wire: #6f9bff;
-    --dig-wire-high: #52e27a;
-    --dig-wire-low: #2b8a46;
-    --dig-wire-z: #8e8e93;
-    --dig-wire-value: #63d685;
-    --dig-wire-out: #ff6b5f;
-    --dig-pins: #8e8e93;
-    --dig-error: #ff5a4f;
-    --dig-passed: #34c759;
-    --dig-testcase: rgba(52, 199, 89, 0.22);
-    --dig-async: rgba(255, 90, 79, 0.22);
-    --dig-highlight: #3f8cff;
+  --dig-background: #18181a;
+  --dig-grid: #333336;
+  --dig-main: #e3e3e6;
+  --dig-disabled: #4a4a4e;
+  --dig-wire: #6f9bff;
+  --dig-wire-high: #52e27a;
+  --dig-wire-low: #2b8a46;
+  --dig-wire-z: #8e8e93;
+  --dig-wire-value: #63d685;
+  --dig-wire-out: #ff6b5f;
+  --dig-pins: #8e8e93;
+  --dig-error: #ff5a4f;
+  --dig-passed: #34c759;
+  --dig-testcase: rgba(52, 199, 89, 0.22);
+  --dig-async: rgba(255, 90, 79, 0.22);
+  --dig-highlight: #3f8cff;
   }
-}
 
 @media (prefers-contrast: more) {
   :root {

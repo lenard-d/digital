@@ -74,10 +74,13 @@ function createWindow(): void {
     title: t('appName'),
     titleBarStyle: isMac ? 'hiddenInset' : 'default',
     trafficLightPosition: isMac ? { x: 16, y: 15 } : undefined,
-    vibrancy: isMac ? 'sidebar' : undefined,
+    vibrancy: isMac && !background ? 'sidebar' : undefined,
     visualEffectState: 'followWindow',
     backgroundColor: isMac ? '#00000000' : nativeTheme.shouldUseDarkColors ? '#1e1e1f' : '#f5f5f4',
     webPreferences: {
+      // Background mode renders off screen: no native window appears at all.
+      offscreen: background,
+      additionalArguments: [`--dn-theme=${nativeTheme.shouldUseDarkColors ? 'dark' : 'light'}`, ...(background ? ['--dn-opaque'] : [])],
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
       contextIsolation: true,
@@ -89,7 +92,7 @@ function createWindow(): void {
   if (state.maximized) win.maximize()
 
   // Show the window only after the first frame has real content.
-  win.once('ready-to-show', () => (background ? win.showInactive() : win.show()))
+  if (!background) win.once('ready-to-show', () => win.show())
 
   const remember = (): void => {
     if (win.isDestroyed()) return
@@ -198,6 +201,12 @@ function buildMenu(): void {
   template.push({ role: 'help', label: t('menuHelp'), submenu: HELP_ITEMS.map(item) })
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
+
+/** Tells the renderer which palette to use. Follows the system unless the user chose one. */
+function sendTheme(): void {
+  mainWindow?.webContents.send('app:theme', nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
+}
+nativeTheme.on('updated', sendTheme)
 
 function setTheme(th: AppState['theme']): void {
   state.theme = th

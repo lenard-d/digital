@@ -1229,3 +1229,6 @@ input.readonly {
 .segmented button {
   white-space: nowrap;
 }
+:root[data-opaque='true'] .app {
+  background: var(--bg-window);
+}

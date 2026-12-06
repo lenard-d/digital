@@ -44,3 +44,22 @@ export async function drag(win: Page, a: { x: number; y: number }, b: { x: numbe
 export async function quit(app: ElectronApplication): Promise<void> {
   await app.evaluate(({ app: a }) => a.exit(0)).catch(() => {})
 }
+
+/** Index of the first element with the given name and optional label in the active document. */
+export async function elementIndex(win: Page, name: string, label?: string): Promise<number> {
+  return win.evaluate(
+    ([n, l]) => {
+      type S = { activeId: number; docs: { id: number; snapshot: { elements: { name: string; label?: string }[] } }[] }
+      const s = (window as unknown as { __dnState: () => S }).__dnState()
+      const d = s.docs.find((x) => x.id === s.activeId)!
+      return d.snapshot.elements.findIndex((e) => e.name === n && (l === undefined || e.label === l))
+    },
+    [name, label] as const,
+  )
+}
+
+/** Clicks the center of an element. */
+export async function clickElement(win: Page, index: number): Promise<void> {
+  const b = (await win.locator('.elements > g').nth(index).boundingBox())!
+  await win.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+}
