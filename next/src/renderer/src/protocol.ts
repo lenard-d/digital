@@ -118,7 +118,8 @@ export type TruthTableResult = {
   rows: string[][]
   expressions: { name: string; expr: string; latex?: string }[]
   kmaps: KMap[]
-  error?: string
+  rowsTotal: number
+  exprError?: string
 }
 
 export type KMap = {

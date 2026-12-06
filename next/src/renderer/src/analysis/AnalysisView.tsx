@@ -61,19 +61,21 @@ export function AnalysisView({ doc }: { doc: DocState }): React.JSX.Element {
           <div className="analysis-body">
             <section className="expressions">
               <h3>{t('expressions')}</h3>
+              {data.exprError && <p className="analysis-error inline">{data.exprError}</p>}
               {data.expressions.map((e, i) => (
                 <p key={i} className="expr">
                   <span className="mono">{e.name}</span> = <span className="mono">{e.expr}</span>
                 </p>
               ))}
-              <div className="create-row">
+              {!data.exprError && <div className="create-row">
                 <button type="button" className="primary" onClick={() => create('normal')}>
                   {t('createCircuit')}
                 </button>
                 <button type="button" onClick={() => create('nand')}>{t('createCircuitNand')}</button>
                 <button type="button" onClick={() => create('nor')}>{t('createCircuitNor')}</button>
                 <button type="button" onClick={() => create('two')}>{t('createCircuitTwoInput')}</button>
-              </div>
+              </div>}
+              <p className="muted small">{t('tableRows', data.rows.length, data.rowsTotal)}</p>
             </section>
             {tab === 'table' ? (
               <div className="table-scroll truth">

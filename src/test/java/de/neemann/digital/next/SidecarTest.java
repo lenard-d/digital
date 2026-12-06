@@ -1,0 +1,161 @@
+/*
+ * Copyright (c) 2026 Helmut Neemann, Digital Next contributors
+ * Use of this source code is governed by the GPL v3 license
+ * that can be found in the LICENSE file.
+ */
+package de.neemann.digital.next;
+
+import de.neemann.digital.draw.elements.Circuit;
+import de.neemann.digital.draw.library.ElementLibrary;
+import de.neemann.digital.draw.shapes.ShapeFactory;
+import de.neemann.digital.integration.Resources;
+import junit.framework.TestCase;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+/**
+ * Drives the sidecar through its JSON protocol, like the user interface does.
+ */
+public class SidecarTest extends TestCase {
+    private ByteArrayOutputStream out;
+    private Sidecar sidecar;
+    private long id;
+
+    @Override
+    protected void setUp() {
+        out = new ByteArrayOutputStream();
+        sidecar = new Sidecar(new Protocol(new PrintStream(out, true)));
+    }
+
+    private JSONObject call(String method, JSONObject params) {
+        out.reset();
+        long reqId = ++id;
+        sidecar.handle(new JSONObject().put("id", reqId).put("method", method).put("params", params).toString());
+        for (String line : out.toString(StandardCharsets.UTF_8).split("\n")) {
+            JSONObject o = new JSONObject(line);
+            if (o.optLong("id", -1) == reqId) {
+                if (o.has("error"))
+                    fail(method + ": " + o.getJSONObject("error").getString("message") + "\n" + o.getJSONObject("error").getString("detail"));
+                Object r = o.get("result");
+                return r instanceof JSONObject ? (JSONObject) r : new JSONObject().put("value", r);
+            }
+        }
+        fail("no response for " + method);
+        return null;
+    }
+
+    private static JSONObject p(Object... kv) {
+        JSONObject o = new JSONObject();
+        for (int i = 0; i < kv.length; i += 2)
+            o.put((String) kv[i], kv[i + 1]);
+        return o;
+    }
+
+    public void testEditUndoSave() throws Exception {
+        JSONObject s = call("doc.new", p());
+        int doc = s.getInt("docId");
+        assertEquals(0, s.getJSONArray("elements").length());
+
+        s = call("doc.insertElement", p("docId", doc, "name", "And", "x", 100, "y", 100));
+        assertEquals(1, s.getJSONArray("elements").length());
+        assertTrue(s.getBoolean("canUndo"));
+        JSONObject and = s.getJSONArray("elements").getJSONObject(0);
+        assertEquals(100, and.getInt("x"));
+        assertTrue(and.has("svg"));
+        assertTrue(and.getString("svg").contains("var(--dig-main)"));
+
+        s = call("doc.insertElement", p("docId", doc, "name", "In", "x", 0, "y", 100));
+        s = call("doc.insertWires", p("docId", doc, "points", new JSONArray("[[0,100],[100,100]]")));
+        assertEquals(1, s.getJSONArray("wires").length());
+
+        // moving the And gate drags the connected wire end along
+        s = call("doc.move", p("docId", doc, "elements", new JSONArray("[0]"), "dx", 40, "dy", 0));
+        assertEquals(140, s.getJSONArray("elements").getJSONObject(0).getInt("x"));
+        JSONObject w = s.getJSONArray("wires").getJSONObject(0);
+        assertEquals(140, Math.max(w.getInt("x1"), w.getInt("x2")));
+
+        s = call("doc.undo", p("docId", doc));
+        assertEquals(100, s.getJSONArray("elements").getJSONObject(0).getInt("x"));
+        s = call("doc.redo", p("docId", doc));
+        assertEquals(140, s.getJSONArray("elements").getJSONObject(0).getInt("x"));
+
+        s = call("doc.setAttrs", p("docId", doc, "element", 0, "values", p("Inputs", 3)));
+        assertEquals(3, s.getJSONArray("elements").getJSONObject(0).getJSONArray("pins").length() - 1);
+
+        JSONObject attrs = call("doc.attrs", p("docId", doc, "element", 0));
+        assertTrue(attrs.getJSONArray("attrs").length() > 2);
+
+        File f = File.createTempFile("next", ".dig");
+        s = call("doc.save", p("docId", doc, "path", f.getPath()));
+        assertFalse(s.getBoolean("modified"));
+        Circuit c = Circuit.loadCircuit(f, new ShapeFactory(new ElementLibrary()));
+        assertEquals(2, c.getElements().size());
+        assertEquals(1, c.getWires().size());
+
+        s = call("doc.delete", p("docId", doc, "elements", new JSONArray("[0,1]"), "wires", new JSONArray("[0]")));
+        assertEquals(0, s.getJSONArray("elements").length());
+        assertTrue(s.getBoolean("modified"));
+        f.delete();
+    }
+
+    public void testCopyPasteUsesDigitalClipboardFormat() {
+        int doc = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", doc, "name", "Or", "x", 0, "y", 0));
+        String text = call("doc.copy", p("docId", doc, "elements", new JSONArray("[0]"))).getString("text");
+        assertTrue(text.contains("<visualElement>"));
+        JSONObject s = call("doc.paste", p("docId", doc, "text", text, "dx", 200, "dy", 0));
+        assertEquals(2, s.getJSONArray("elements").length());
+        assertEquals(200, s.getJSONArray("elements").getJSONObject(1).getInt("x"));
+    }
+
+    public void testSimulationAndTests() throws Exception {
+        JSONObject s = call("doc.open", p("path", findAnyWithTests().getPath()));
+        int doc = s.getInt("docId");
+        JSONObject frame = call("sim.start", p("docId", doc));
+        assertTrue(frame.has("running"));
+        call("sim.stop", p("docId", doc));
+        JSONObject tests = call("test.run", p("docId", doc));
+        JSONArray cases = tests.getJSONArray("cases");
+        assertTrue(cases.length() > 0);
+        for (int i = 0; i < cases.length(); i++)
+            assertTrue(cases.getJSONObject(i).getString("name"), cases.getJSONObject(i).getBoolean("passed"));
+    }
+
+    public void testAnalysis() throws Exception {
+        int doc = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", doc, "name", "In", "x", 0, "y", 0, "attrs", p("Label", "A")));
+        call("doc.insertElement", p("docId", doc, "name", "In", "x", 0, "y", 40, "attrs", p("Label", "B")));
+        call("doc.insertElement", p("docId", doc, "name", "And", "x", 100, "y", 0));
+        call("doc.insertElement", p("docId", doc, "name", "Out", "x", 200, "y", 20, "attrs", p("Label", "Y")));
+        call("doc.insertWires", p("docId", doc, "points", new JSONArray("[[0,0],[100,0]]")));
+        call("doc.insertWires", p("docId", doc, "points", new JSONArray("[[0,40],[100,40]]")));
+        call("doc.insertWires", p("docId", doc, "points", new JSONArray("[[160,20],[200,20]]")));
+        JSONObject a = call("analyse.run", p("docId", doc));
+        assertEquals(4, a.getJSONArray("rows").length());
+        assertEquals("Y", a.getJSONArray("outputs").getString(0));
+        assertEquals(1, a.getJSONArray("expressions").length());
+        assertEquals(1, a.getJSONArray("kmaps").length());
+        JSONObject created = call("analyse.createCircuit", p("docId", doc, "mode", "nand"));
+        assertTrue(created.getJSONArray("elements").length() > 0);
+        assertTrue(created.getBoolean("modified"));
+    }
+
+    private static File findAnyWithTests() throws Exception {
+        File dir = new File(Resources.getRoot(), "dig/test");
+        File[] files = dir.listFiles((d, n) -> n.endsWith(".dig"));
+        assertNotNull(files);
+        for (File f : files) {
+            String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            if (text.contains("<elementName>Testcase</elementName>") && !text.contains("<elementName>" + "Clock"))
+                return f;
+        }
+        fail("no test file found");
+        return null;
+    }
+}

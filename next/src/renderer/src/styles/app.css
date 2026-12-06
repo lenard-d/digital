@@ -1223,3 +1223,9 @@ input.readonly {
 .presentation .titlebar .tabs {
   opacity: 0.6;
 }
+.analysis-error.inline {
+  padding: 0 0 var(--space-2);
+}
+.segmented button {
+  white-space: nowrap;
+}

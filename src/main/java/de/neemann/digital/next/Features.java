@@ -60,6 +60,8 @@ public final class Features {
      * only the display is cut, and the summary counts all rows.
      */
     private static final int MAX_TEST_ROWS = 5000;
+    /** Truth table rows sent to the user interface. 2^12 rows are still readable. */
+    private static final int MAX_TABLE_ROWS = 4096;
     private static final String DOC_ID = "docId";
     private static final String NAME = "name";
     private static final String DESCRIPTION = "description";
@@ -200,7 +202,8 @@ public final class Features {
         o.put("inputs", new JSONArray(tt.getVarNames()));
         o.put("outputs", new JSONArray(tt.getResultNames()));
         JSONArray rows = new JSONArray();
-        for (int r = 0; r < tt.getRows(); r++) {
+        o.put("rowsTotal", tt.getRows());
+        for (int r = 0; r < Math.min(tt.getRows(), MAX_TABLE_ROWS); r++) {
             JSONArray row = new JSONArray();
             for (int c = 0; c < tt.getCols(); c++) {
                 int v = tt.getValue(r, c);
@@ -210,10 +213,17 @@ public final class Features {
         }
         o.put("rows", rows);
 
-        ExpressionListenerStore store = new ExpressionListenerStore(null);
-        new ExpressionCreator(tt).create(store);
         JSONArray exprs = new JSONArray();
         JSONArray kmaps = new JSONArray();
+        o.put("expressions", exprs);
+        o.put("kmaps", kmaps);
+        ExpressionListenerStore store = new ExpressionListenerStore(null);
+        try {
+            new ExpressionCreator(tt).create(store);
+        } catch (Exception e) {
+            o.put("exprError", ErrorText.of(e));
+            return o;
+        }
         FormatToExpression fmt = FormatToExpression.getDefaultFormat();
         for (ExpressionListenerStore.Result r : store.getResults()) {
             exprs.put(new JSONObject().put(NAME, r.getName()).put("expr", fmt.format(r.getExpression())));
@@ -221,8 +231,6 @@ public final class Features {
             if (n >= 2 && n <= 4 && kmaps.length() < tt.getResultCount())
                 kmaps.put(kmap(tt, r.getName(), r.getExpression()));
         }
-        o.put("expressions", exprs);
-        o.put("kmaps", kmaps);
         return o;
     }
 

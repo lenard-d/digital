@@ -6,6 +6,12 @@ import { MENUS, HELP_ITEMS, type CommandSpec, type CommandId } from '../shared/c
 import { setLanguage, t } from '../shared/i18n'
 
 const isMac = process.platform === 'darwin'
+/**
+ * Background mode for automated tests and screenshots: no Dock icon, and the
+ * window never takes the focus from the app the user works in.
+ */
+const background = process.env.DN_BACKGROUND === '1'
+if (background && isMac) app.setActivationPolicy('accessory')
 let mainWindow: BrowserWindow | null = null
 let quitting = false
 /** Files the system asked us to open before the window was ready. */
@@ -83,7 +89,7 @@ function createWindow(): void {
   if (state.maximized) win.maximize()
 
   // Show the window only after the first frame has real content.
-  win.once('ready-to-show', () => win.show())
+  win.once('ready-to-show', () => (background ? win.showInactive() : win.show()))
 
   const remember = (): void => {
     if (win.isDestroyed()) return
@@ -305,7 +311,7 @@ function openFromSystem(path: string): void {
   if (!path.toLowerCase().endsWith('.dig')) return
   if (mainWindow && !mainWindow.webContents.isLoading()) {
     send('openPath', path)
-    mainWindow.show()
+    if (!background) mainWindow.show()
   } else pendingFiles.push(path)
 }
 
