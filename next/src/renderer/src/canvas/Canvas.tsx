@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { svgCache, useStore, type DocState, type Selection, EMPTY_SEL } from '../store'
 import { edit, openPath, rememberElement, run, simCall, toggleSim } from '../actions'
 import {
-  circuitBox, fitView, GRID, hitConnector, hitElement, hitWire, itemsInBox, normBox, route, snap, snapPt, toWorld, zoomAt,
+  bodyBox, circuitBox, fitView, GRID, hitConnector, hitElement, hitWire, itemsInBox, normBox, route, snap, snapPt, toWorld, zoomAt,
   type Pt, type View,
 } from './geometry'
 import { cancelFloating, useInsert, type Floating } from './insert'
@@ -30,9 +30,9 @@ const KEY_ZOOM_FACTOR = 1.25
 type Gesture =
   | { type: 'none' }
   | { type: 'pan'; sx: number; sy: number; view: View }
-  | { type: 'press'; sx: number; sy: number; world: Pt; onPin: Pt | null }
+  | { type: 'press'; sx: number; sy: number; world: Pt; onPin: Pt | null; wire?: number }
   | { type: 'move'; start: Pt; dx: number; dy: number }
-  | { type: 'wire'; points: Pt[]; end: Pt; horizontalFirst: boolean; chained: boolean }
+  | { type: 'wire'; points: Pt[]; end: Pt; horizontalFirst: boolean; chained: boolean; lockDir?: boolean }
   | { type: 'marquee'; start: Pt; end: Pt; additive: boolean; base: Selection }
   | { type: 'sim'; sx: number; sy: number; world: Pt; moved: boolean; onElement: boolean; view: View }
 
@@ -69,6 +69,7 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
   gRef.current = gesture
   const [hover, setHover] = useState<Pt | null>(null)
   const [hoverKind, setHoverKind] = useState<'none' | 'pin' | 'item'>('none')
+  const [hoverWire, setHoverWire] = useState(-1)
   const [pointer, setPointer] = useState<Pt | null>(null)
   const [spaceDown, setSpaceDown] = useState(false)
   const [editValue, setEditValue] = useState<EditValue | null>(null)
@@ -133,9 +134,23 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
 
   /** The pin or wire end under the pointer. Inside a component body the radius is small. */
   const connectorAt = (p: Pt): Pt | null => {
-    const inside = hitElement(elements, p, 0) >= 0
-    const r = inside ? Math.min(PIN_HIT_PX / view.scale, PIN_INSIDE_WORLD) : PIN_HIT_PX / view.scale
+    const ei = hitElement(elements, p, 0)
+    let r = PIN_HIT_PX / view.scale
+    if (ei >= 0) {
+      // Inside a part only a small zone around a pin draws a wire; small parts (constants,
+      // tunnels) keep most of their body for moving.
+      const b = bodyBox(elements[ei])
+      r = Math.min(r, PIN_INSIDE_WORLD, 0.3 * Math.min(b[2] - b[0], b[3] - b[1]))
+    }
     return hitConnector(elements, wires, p, r)
+  }
+
+  /** Nearest grid point on a wire, used to start a branch. */
+  const pointOnWire = (wi: number, p: Pt): Pt => {
+    const w = wires[wi]
+    if (w.y1 === w.y2) return { x: Math.min(Math.max(snap(p.x), Math.min(w.x1, w.x2)), Math.max(w.x1, w.x2)), y: w.y1 }
+    if (w.x1 === w.x2) return { x: w.x1, y: Math.min(Math.max(snap(p.y), Math.min(w.y1, w.y2)), Math.max(w.y1, w.y2)) }
+    return Math.hypot(p.x - w.x1, p.y - w.y1) < Math.hypot(p.x - w.x2, p.y - w.y2) ? { x: w.x1, y: w.y1 } : { x: w.x2, y: w.y2 }
   }
 
   // ---------- floating insert / paste ----------
@@ -233,30 +248,42 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
       return
     }
 
+    const mods = e.shiftKey || e.metaKey
     const ei = hitElement(elements, p)
-    const pin = connectorAt(p)
-    // Modifier clicks select; they never start a wire.
-    if (pin && !e.altKey && !e.shiftKey && !e.metaKey) {
+    const wizard = useStore.getState().pinWizard
+    if (wizard !== null) {
+      // Pin numbering mode: each click on an input or output gives it the next number.
+      const el = ei >= 0 ? elements[ei] : null
+      if (el && (el.name === 'In' || el.name === 'Out' || el.name === 'Clock')) {
+        run(edit('edit.setPinNumber', { element: ei, pin: String(wizard) }).then(() => useStore.setState({ pinWizard: wizard + 1 })))
+      }
+      return
+    }
+    // A selected part always moves; otherwise a press near a pin draws a wire.
+    const pin = ei >= 0 && selected.e.has(ei) ? null : connectorAt(p)
+    if (pin && !e.altKey && !mods) {
       setGesture({ type: 'press', sx, sy, world: p, onPin: pin })
       return
     }
     if (ei >= 0) {
-      if (e.shiftKey || e.metaKey) select(toggle(doc.selection, 'elements', ei))
+      if (mods) select(toggle(doc.selection, 'elements', ei))
       else if (!selected.e.has(ei)) select({ elements: [ei], wires: [] })
       setGesture({ type: 'press', sx, sy, world: p, onPin: null })
       return
     }
     const wi = hitWire(wires, p, WIRE_HIT_PX / view.scale)
     if (wi >= 0) {
-      if (e.altKey) {
-        // Alt starts a new wire from any point on an existing wire.
-        const sp = snapPt(p)
-        setGesture({ type: 'press', sx, sy, world: sp, onPin: sp })
-        return
+      if (mods) {
+        select(toggle(doc.selection, 'wires', wi))
+        setGesture({ type: 'press', sx, sy, world: p, onPin: null })
+      } else if (selected.w.has(wi) || e.altKey) {
+        // A selected wire (or ⌥) moves.
+        if (!selected.w.has(wi)) select({ elements: [], wires: [wi] })
+        setGesture({ type: 'press', sx, sy, world: p, onPin: null })
+      } else {
+        // Dragging from a wire draws a branch; a click only selects the wire.
+        setGesture({ type: 'press', sx, sy, world: p, onPin: pointOnWire(wi, p), wire: wi })
       }
-      if (e.shiftKey || e.metaKey) select(toggle(doc.selection, 'wires', wi))
-      else if (!selected.w.has(wi)) select({ elements: [], wires: [wi] })
-      setGesture({ type: 'press', sx, sy, world: p, onPin: null })
       return
     }
     const additive = e.shiftKey || e.metaKey
@@ -283,7 +310,12 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
       }
       case 'press':
         if (Math.hypot(sx - g.sx, sy - g.sy) > DRAG_THRESHOLD_PX) {
-          if (g.onPin) setGesture({ type: 'wire', points: [g.onPin], end: snapPt(p), horizontalFirst: true, chained: false })
+          if (g.onPin) {
+            // A branch leaves its wire at a right angle, so it does not run along the wire.
+            const w = g.wire !== undefined ? wires[g.wire] : null
+            const lockDir = !!w && (w.x1 === w.x2 || w.y1 === w.y2)
+            setGesture({ type: 'wire', points: [g.onPin], end: snapPt(p), horizontalFirst: w ? w.x1 === w.x2 : true, chained: false, lockDir })
+          }
           else setGesture({ type: 'move', start: g.world, dx: 0, dy: 0 })
         }
         return
@@ -295,7 +327,7 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
         const last = g.points[g.points.length - 1]
         // The first leg follows the direction the user moved first.
         let hf = g.horizontalFirst
-        if (g.end.x === last.x && g.end.y === last.y) hf = Math.abs(end.x - last.x) >= Math.abs(end.y - last.y)
+        if (!g.lockDir && g.end.x === last.x && g.end.y === last.y) hf = Math.abs(end.x - last.x) >= Math.abs(end.y - last.y)
         setGesture({ ...g, end, horizontalFirst: hf })
         return
       }
@@ -304,9 +336,12 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
         return
       default:
         if (!sim) {
-          const pin = connectorAt(p)
+          const ei = hitElement(elements, p)
+          const pin = ei >= 0 && selected.e.has(ei) ? null : connectorAt(p)
+          const wi = pin || ei >= 0 ? -1 : hitWire(wires, p, WIRE_HIT_PX / view.scale)
           setHover(pin)
-          setHoverKind(pin ? 'pin' : hitElement(elements, p, 0) >= 0 || hitWire(wires, p, WIRE_HIT_PX / view.scale) >= 0 ? 'item' : 'none')
+          setHoverWire(wi)
+          setHoverKind(pin || (wi >= 0 && !selected.w.has(wi)) ? 'pin' : ei >= 0 || wi >= 0 ? 'item' : 'none')
         } else setHoverKind(elements.some((el) => el.interactive && p.x >= el.box[0] && p.x <= el.box[2] && p.y >= el.box[1] && p.y <= el.box[3]) ? 'item' : 'none')
     }
   }
@@ -330,6 +365,10 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
         }
         break
       case 'press':
+        if (g.wire !== undefined) {
+          select({ elements: [], wires: [g.wire] })
+          break
+        }
         if (g.onPin) {
           // A click on a pin starts a wire that follows the pointer; each click adds a corner.
           setGesture({ type: 'wire', points: [g.onPin], end: g.onPin, horizontalFirst: true, chained: true })
@@ -360,6 +399,9 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
     }
     setGesture({ type: 'none' })
   }
+
+  /** True if a wire ending at p connects to a pin or another wire. */
+  const wireTarget = (p: Pt): boolean => hitConnector(elements, wires, p, 1) !== null || hitWire(wires, p, 1) >= 0
 
   const finishOrContinueWire = (p: Pt, forceEnd: boolean): void => {
     const g = gRef.current
@@ -434,6 +476,10 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
   }
 
   const cancelGesture = (): boolean => {
+    if (useStore.getState().pinWizard !== null) {
+      useStore.setState({ pinWizard: null })
+      return true
+    }
     if (editValue) {
       setEditValue(null)
       return true
@@ -588,7 +634,11 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
           {moving && (
             <MovePreview elements={elements} wires={wires} sel={doc.selection} dx={moving.dx} dy={moving.dy} ek={ek} wk={wk} />
           )}
+          {!sim && gesture.type === 'none' && hoverWire >= 0 && wires[hoverWire] && (
+            <line className="wire-hover" x1={wires[hoverWire].x1} y1={wires[hoverWire].y1} x2={wires[hoverWire].x2} y2={wires[hoverWire].y2} />
+          )}
           {wirePreview && <polyline className="wire-preview" points={wirePreview.map((q) => `${q.x},${q.y}`).join(' ')} />}
+          {gesture.type === 'wire' && wireTarget(gesture.end) && <circle className="wire-target" cx={gesture.end.x} cy={gesture.end.y} r={7} />}
           {hover && !sim && gesture.type === 'none' && !floating && <circle className="pin-hover" cx={hover.x} cy={hover.y} r={6} />}
           {marquee && (
             <rect className="marquee" x={marquee[0]} y={marquee[1]} width={marquee[2] - marquee[0]} height={marquee[3] - marquee[1]} />
@@ -620,7 +670,7 @@ function SelectionMarks({ elements, wires, sel, hidden }: { elements: ElementInf
   return (
     <g className="selection">
       {sel.wires.map((i) => wires[i] && <line key={`w${i}`} x1={wires[i].x1} y1={wires[i].y1} x2={wires[i].x2} y2={wires[i].y2} />)}
-      {sel.elements.map((i) => elements[i] && <BoxMark key={`e${i}`} b={elements[i].box} pad={5} />)}
+      {sel.elements.map((i) => elements[i] && <BoxMark key={`e${i}`} b={bodyBox(elements[i])} pad={5} />)}
     </g>
   )
 }

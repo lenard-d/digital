@@ -170,6 +170,8 @@ function Item({
       type="button"
       role="option"
       aria-selected={active}
+      // Tab skips the long list: the search field and ⌘K reach every part.
+      tabIndex={-1}
       className={['palette-item', compact ? 'compact' : '', active ? 'active' : ''].join(' ')}
       title={node.description ? `${node.label}\n\n${stripHtml(node.description)}` : node.label}
       onPointerDown={(e) => {

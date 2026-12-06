@@ -32,9 +32,18 @@ export function segDist(p: Pt, a: Pt, b: Pt): number {
   return Math.sqrt(x * x + y * y)
 }
 
-/** Topmost element whose shape box contains p. Later elements are drawn on top. */
+/**
+ * The area a user sees as the part. Some parts (constants, ground) have almost no shape
+ * and show mostly text; for them the text area counts, as in Digital.
+ */
+export function bodyBox(e: ElementInfo): Box {
+  const b = e.box
+  return b[2] - b[0] < 10 || b[3] - b[1] < 10 ? e.tbox : b
+}
+
+/** Topmost element whose body contains p. Later elements are drawn on top. */
 export function hitElement(elements: ElementInfo[], p: Pt, pad = 2): number {
-  for (let i = elements.length - 1; i >= 0; i--) if (inBox(p, elements[i].box, pad)) return i
+  for (let i = elements.length - 1; i >= 0; i--) if (inBox(p, bodyBox(elements[i]), pad)) return i
   return -1
 }
 

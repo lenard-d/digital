@@ -93,3 +93,53 @@ test('truth table: type outputs, see the expression, create the circuit', async 
   await expect(win.locator('.tab')).toHaveCount(2)
   await quit(app)
 })
+
+test('wires: drag from a wire makes a branch; small parts move', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  await place(win, 'Eingang', 200, 200)
+  await place(win, 'Ausgang', 600, 200)
+  await drag(win, await pin(win, 0, 0), await pin(win, 1, 0))
+  await expect.poll(async () => (await doc(win)).snapshot.wires.length).toBe(1)
+  await place(win, 'Ausgang', 600, 360)
+  // press in the middle of the wire and drag down to the new output's pin
+  const a = await pin(win, 0, 0)
+  const b = await pin(win, 1, 0)
+  await drag(win, { x: (a.x + b.x) / 2, y: a.y }, await pin(win, 2, 0))
+  await expect.poll(async () => (await doc(win)).snapshot.wires.length).toBeGreaterThan(2)
+  await command(app, 'simStart')
+  await expect(win.locator('.simbar')).toBeVisible()
+  await clickElement(win, await elementIndex(win, 'In'))
+  // all wire pieces carry the high value, so the branch is connected
+  await expect.poll(() => win.locator('.wires > g:not(:has([style*="wire-high"]))').count()).toBe(0)
+  await command(app, 'simStop')
+
+  // a constant is small; dragging its body moves it
+  await place(win, 'Konstante', 300, 500)
+  const ci = await elementIndex(win, 'Const')
+  const before = (await doc(win)).snapshot.elements[ci].x
+  const c = await center(win, ci)
+  const wiresBefore = (await doc(win)).snapshot.wires.length
+  await drag(win, c, { x: c.x + 80, y: c.y })
+  await expect.poll(async () => (await doc(win)).snapshot.elements[ci].x).not.toBe(before)
+  expect((await doc(win)).snapshot.wires.length).toBe(wiresBefore)
+  await quit(app)
+})
+
+test('keyboard: ⌘A selects text in the search field, Tab moves between property fields', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  const search = win.locator('#dn-palette-search')
+  await search.fill('abc')
+  await search.focus()
+  await win.keyboard.press('Meta+a')
+  await win.keyboard.type('x')
+  await expect(search).toHaveValue('x')
+  await search.fill('')
+  await place(win, 'Und', 400, 300)
+  const inputs = win.locator('.inspector input:not([type="checkbox"])')
+  await inputs.first().focus()
+  await win.keyboard.press('Tab')
+  await expect(inputs.nth(1)).toBeFocused()
+  await quit(app)
+})

@@ -17,12 +17,14 @@ import { ComponentHelp } from './shell/ComponentHelp'
 import { useMenuSync } from './shell/menuSync'
 import { SettingsSheet } from './shell/SettingsSheet'
 import { StatsSheet } from './shell/StatsSheet'
+import { OrderSheet } from './shell/OrderSheet'
+import { PromptSheet } from './shell/PromptSheet'
 import { setLanguage, t } from '../../shared/i18n'
 
 export function App(): React.JSX.Element {
   const doc = useActiveDoc()
   const docs = useStore((s) => s.docs)
-  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, settingsOpen, statsOpen, helpFor, toasts } = useStore()
+  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, settingsOpen, statsOpen, orderKind, prompt, helpFor, toasts } = useStore()
   const [ready, setReady] = useState(false)
   const [dropping, setDropping] = useState(false)
   useMenuSync()
@@ -118,6 +120,8 @@ export function App(): React.JSX.Element {
       {shortcutsOpen && <ShortcutsSheet />}
       {settingsOpen && <SettingsSheet />}
       {statsOpen && doc && <StatsSheet doc={doc} />}
+      {orderKind && doc && <OrderSheet doc={doc} kind={orderKind} />}
+      {prompt && <PromptSheet key={prompt.title} />}
       {helpFor !== null && <ComponentHelp name={helpFor} />}
       {dropping && <div className="drop-overlay">{t('dropToOpen')}</div>}
       <div className="toasts" role="status" aria-live="polite">
@@ -200,6 +204,17 @@ function Toolbar({ doc }: { doc: DocState }): React.JSX.Element {
 function SimBar({ doc }: { doc: DocState }): React.JSX.Element | null {
   const sim = doc.sim
   const err = doc.error
+  const fixtureRows = useStore((s) => s.fixtureRows)
+  const pinWizard = useStore((s) => s.pinWizard)
+  if (pinWizard !== null && !sim)
+    return (
+      <div className="simbar wizard-banner" role="status">
+        <span className="msg">{t('pinWizardBanner', pinWizard)}</span>
+        <button type="button" onClick={() => useStore.setState({ pinWizard: null })}>
+          {t('close')}
+        </button>
+      </div>
+    )
   if (err)
     return (
       <div className="simbar error" role="alert">
@@ -226,6 +241,17 @@ function SimBar({ doc }: { doc: DocState }): React.JSX.Element | null {
           {t('simRunToBreak')}
         </button>
       )}
+      <button type="button" onClick={() => runCommand('fixtureRow')} title={t('fixtureRow')}>
+        {t('fixtureRow')}
+      </button>
+      {fixtureRows > 0 && (
+        <button type="button" onClick={() => runCommand('fixtureDone')}>
+          {t('fixtureDone')} ({fixtureRows})
+        </button>
+      )}
+      <button type="button" onClick={() => runCommand('inputsToDefault')} title={t('inputsToDefault')}>
+        {t('inputsToDefaultShort')}
+      </button>
       {sim.clocks === 1 && !sim.realTime && (
         <button type="button" onClick={() => runCommand('simClock')} title="C">
           {t('simClock')}

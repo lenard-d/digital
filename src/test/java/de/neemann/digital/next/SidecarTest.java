@@ -213,6 +213,28 @@ public class SidecarTest extends TestCase {
         assertTrue(hasY);
     }
 
+    public void testSpecialEditFunctions() {
+        int doc = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", doc, "name", "In", "x", 0, "y", 0));
+        call("doc.insertElement", p("docId", doc, "name", "In", "x", 0, "y", 100));
+        call("doc.insertElement", p("docId", doc, "name", "Out", "x", 200, "y", 0));
+        JSONObject s = call("edit.labelPins", p("docId", doc));
+        assertEquals("A", s.getJSONArray("elements").getJSONObject(0).getString("label"));
+        assertEquals("Y", s.getJSONArray("elements").getJSONObject(2).getString("label"));
+        s = call("edit.prefix", p("docId", doc, "prefix", "x_", "add", true));
+        assertEquals("x_B", s.getJSONArray("elements").getJSONObject(1).getString("label"));
+        call("edit.prefix", p("docId", doc, "add", false));
+        JSONArray names = call("edit.order", p("docId", doc, "kind", "inputs")).getJSONArray("names");
+        assertEquals("_A", names.getString(0));
+        s = call("edit.setOrder", p("docId", doc, "kind", "inputs", "names", new JSONArray("[\"_B\",\"_A\"]")));
+        assertEquals("_B", s.getJSONArray("elements").getJSONObject(0).getString("label"));
+        String supply = call("edit.powerSupply", p("docId", doc)).getString("text");
+        assertTrue(supply.contains("PowerSupply"));
+        call("edit.setPinNumber", p("docId", doc, "element", 0, "pin", "3"));
+        s = call("edit.removePinNumbers", p("docId", doc));
+        assertTrue(s.getBoolean("canUndo"));
+    }
+
     private static File findAnyWithTests() throws Exception {
         File dir = new File(Resources.getRoot(), "dig/test");
         File[] files = dir.listFiles((d, n) -> n.endsWith(".dig"));
