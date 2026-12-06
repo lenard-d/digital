@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Display, FolderTestFile, ElementInfo, IoDevice, LibNode, SimFrame, Snapshot, TestResults, WireInfo } from './protocol'
+import type { TruthTableResult, Display, FolderTestFile, ElementInfo, IoDevice, LibNode, SimFrame, Snapshot, TestResults, WireInfo } from './protocol'
 import type { View } from './canvas/geometry'
 import { appendValues, resetValues } from './panels/values'
 
@@ -56,10 +56,14 @@ type Store = {
   presentation: boolean
   commandOpen: boolean
   /** Truth table sheet: of the current circuit, a new table, or with the expression field focused. */
-  analysisOpen: 'circuit' | 'new' | 'expression' | null
+  analysisOpen: 'circuit' | 'new' | 'expression' | 'table' | null
+  /** Table shown when analysisOpen is 'table', for example from a state machine or a .tru file. */
+  analysisTable: (TruthTableResult & { tableId: number }) | null
+  fsmOpen: { path: string | null } | null
   shortcutsOpen: boolean
   settingsOpen: boolean
   statsOpen: boolean
+  svgSettingsOpen: boolean
   /** A one-line question in a sheet, for example the prefix to add. */
   prompt: { title: string; label: string; value: string; onSubmit: (v: string) => void } | null
   orderKind: 'inputs' | 'outputs' | 'measurements' | null
@@ -89,9 +93,12 @@ export const useStore = create<Store>((set) => ({
   presentation: false,
   commandOpen: false,
   analysisOpen: null,
+  analysisTable: null,
+  fsmOpen: null,
   shortcutsOpen: false,
   settingsOpen: false,
   statsOpen: false,
+  svgSettingsOpen: false,
   prompt: null,
   orderKind: null,
   pinWizard: null,

@@ -39,8 +39,9 @@ public final class Tables {
      *
      * @param sidecar  the sidecar
      * @param handlers the handler map
+     * @return the table sessions
      */
-    static void register(Sidecar sidecar, Map<String, Sidecar.Handler> handlers) {
+    static Tables register(Sidecar sidecar, Map<String, Sidecar.Handler> handlers) {
         Tables t = new Tables();
         handlers.put("table.new", p -> {
             TruthTable tt = new TruthTable();
@@ -126,9 +127,16 @@ public final class Tables {
             }
             return sidecar.addDocument(cb.createCircuit(), null);
         });
+        return t;
     }
 
-    private JSONObject add(TruthTable tt) {
+    /**
+     * Adds a table session
+     *
+     * @param tt the table
+     * @return the description of the new table
+     */
+    JSONObject add(TruthTable tt) {
         int id = nextId++;
         tables.put(id, tt);
         return describe(id);

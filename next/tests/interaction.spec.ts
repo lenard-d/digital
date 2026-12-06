@@ -143,3 +143,33 @@ test('keyboard: ⌘A selects text in the search field, Tab moves between propert
   await expect(inputs.nth(1)).toBeFocused()
   await quit(app)
 })
+
+test('state machine: add states, connect them, create the truth table', async () => {
+  const { app, win } = await launch()
+  await command(app, 'fsm')
+  const svg = win.locator('.fsm-canvas')
+  await expect(svg).toBeVisible()
+  const b = (await svg.boundingBox())!
+  await win.mouse.dblclick(b.x + 300, b.y + 300)
+  await expect(win.locator('.fsm-state')).toHaveCount(1)
+  await win.mouse.dblclick(b.x + 600, b.y + 300)
+  await expect(win.locator('.fsm-state')).toHaveCount(2)
+  // drag from the rim of the first state to the second
+  const c0 = (await win.locator('.fsm-state .fsm-circle').nth(0).boundingBox())!
+  const c1 = (await win.locator('.fsm-state .fsm-circle').nth(1).boundingBox())!
+  await drag(win, { x: c0.x + c0.width - 4, y: c0.y + c0.height / 2 }, { x: c1.x + c1.width / 2, y: c1.y + c1.height / 2 })
+  await expect(win.locator('.fsm-trans')).toHaveCount(1)
+  // condition and Moore output in the properties
+  await win.locator('.fsm-props input').first().fill('A')
+  await win.locator('.fsm-props input').first().press('Enter')
+  await expect(win.locator('.fsm-label')).toContainText('A')
+  await win.locator('.fsm-state .fsm-circle').nth(1).click()
+  await win.locator('.fsm-props input').nth(2).fill('Y=1')
+  await win.locator('.fsm-props input').nth(2).press('Enter')
+  await expect(win.locator('.fsm-values')).toContainText('Y=1')
+  await win.screenshot({ path: 'test-results/fsm.png' })
+  await win.locator('.fsm-sheet button.primary').click()
+  await expect(win.locator('.analysis .data-table')).toBeVisible()
+  await expect(win.locator('.analysis')).toContainText('Y')
+  await quit(app)
+})

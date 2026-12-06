@@ -34,6 +34,17 @@ export async function newDoc(): Promise<void> {
 }
 
 export async function openPath(path: string): Promise<void> {
+  const lower = path.toLowerCase()
+  if (lower.endsWith('.fsm')) {
+    useStore.setState({ fsmOpen: { path } })
+    await dn.addRecent(path)
+    return
+  }
+  if (lower.endsWith('.tru')) {
+    const table = await core<NonNullable<ReturnType<typeof useStore.getState>['analysisTable']>>('table.open', { path })
+    useStore.setState({ analysisOpen: 'table', analysisTable: table })
+    return
+  }
   const existing = useStore.getState().docs.find((d) => d.snapshot.file === path)
   if (existing) {
     useStore.setState({ activeId: existing.id })

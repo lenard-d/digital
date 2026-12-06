@@ -21,12 +21,13 @@ import { OrderSheet } from './shell/OrderSheet'
 import { PromptSheet } from './shell/PromptSheet'
 import { MemorySheet } from './shell/MemorySheet'
 import { FolderTestsSheet } from './shell/FolderTestsSheet'
+import { FsmEditor } from './fsm/FsmEditor'
 import { setLanguage, t } from '../../shared/i18n'
 
 export function App(): React.JSX.Element {
   const doc = useActiveDoc()
   const docs = useStore((s) => s.docs)
-  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, settingsOpen, statsOpen, orderKind, prompt, memoryOf, helpFor, toasts } = useStore()
+  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, settingsOpen, svgSettingsOpen, statsOpen, orderKind, prompt, memoryOf, fsmOpen, helpFor, toasts } = useStore()
   const [ready, setReady] = useState(false)
   const [dropping, setDropping] = useState(false)
   useMenuSync()
@@ -81,7 +82,7 @@ export function App(): React.JSX.Element {
     setDropping(false)
     for (const f of Array.from(e.dataTransfer.files)) {
       const path = dn.pathForFile(f)
-      if (path.toLowerCase().endsWith('.dig')) run(openPath(path))
+      if (/\.(dig|fsm|tru)$/i.test(path)) run(openPath(path))
     }
   }
 
@@ -118,9 +119,11 @@ export function App(): React.JSX.Element {
       </div>
       {doc && <StatusBar doc={doc} />}
       {commandOpen && <CommandPalette />}
+      {fsmOpen && <FsmEditor path={fsmOpen.path} />}
       {analysisOpen && (doc || analysisOpen !== 'circuit') && <AnalysisView doc={doc} mode={analysisOpen} />}
       {shortcutsOpen && <ShortcutsSheet />}
       {settingsOpen && <SettingsSheet />}
+      {svgSettingsOpen && <SettingsSheet kind="svgSettings" />}
       {statsOpen && doc && <StatsSheet doc={doc} />}
       {orderKind && doc && <OrderSheet doc={doc} kind={orderKind} />}
       {prompt && <PromptSheet key={prompt.title} />}

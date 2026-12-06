@@ -8,7 +8,7 @@ import { KMapView } from './KMapView'
 import { CloseIcon } from '../shell/Icon'
 
 type Tab = 'table' | 'kmap'
-export type SheetMode = 'circuit' | 'new' | 'expression'
+export type SheetMode = 'circuit' | 'new' | 'expression' | 'table'
 type Table = TruthTableResult & { tableId: number }
 
 /**
@@ -17,7 +17,7 @@ type Table = TruthTableResult & { tableId: number }
  * follow every change. Replaces Digital's truth table, expression and synthesis windows.
  */
 export function AnalysisView({ doc, mode }: { doc: DocState | undefined; mode: SheetMode }): React.JSX.Element {
-  const close = (): void => useStore.setState({ analysisOpen: null })
+  const close = (): void => useStore.setState({ analysisOpen: null, analysisTable: null })
   const [data, setData] = useState<Table | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('table')
@@ -34,7 +34,13 @@ export function AnalysisView({ doc, mode }: { doc: DocState | undefined; mode: S
   const tableId = data?.tableId
 
   useEffect(() => {
-    const load = mode === 'circuit' && doc ? core<Table>('table.fromCircuit', { docId: doc.id }) : core<Table>('table.new', { inputs: 3, outputs: 1 })
+    const given = useStore.getState().analysisTable
+    const load =
+      mode === 'table' && given
+        ? Promise.resolve(given)
+        : mode === 'circuit' && doc
+          ? core<Table>('table.fromCircuit', { docId: doc.id })
+          : core<Table>('table.new', { inputs: 3, outputs: 1 })
     load.then(setData).catch((e: Error) => setError(e.message))
     if (mode === 'expression') setTimeout(() => exprRef.current?.focus(), 0)
   }, [doc?.id, doc?.snapshot.version, mode])
@@ -141,6 +147,9 @@ export function AnalysisView({ doc, mode }: { doc: DocState | undefined; mode: S
                 <button type="button" onClick={() => create('nand')}>{t('createCircuitNand')}</button>
                 <button type="button" onClick={() => create('nor')}>{t('createCircuitNor')}</button>
                 <button type="button" onClick={() => create('two')}>{t('createCircuitTwoInput')}</button>
+                <button type="button" onClick={() => create('three')}>{t('createCircuitThreeInput')}</button>
+                <button type="button" onClick={() => create('jk')} title={t('createCircuitJKHint')}>{t('createCircuitJK')}</button>
+                <button type="button" onClick={() => create('lut')}>{t('createCircuitLUT')}</button>
               </div>
             )}
             <h3 className="spaced">{t('fromExpression')}</h3>

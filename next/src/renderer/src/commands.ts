@@ -5,7 +5,7 @@ import {
   runTests, save, selectAll, simCall, startSim, stopSim, undo,
 } from './actions'
 import { activeDoc, toast, useStore } from './store'
-import type { FolderTestFile, Snapshot } from './protocol'
+import type { FolderTestFile, LibNode, Snapshot } from './protocol'
 import { t } from '../../shared/i18n'
 import { beginInsert, beginPaste, rotateFloating, useInsert } from './canvas/insert'
 import { core, dn } from './api'
@@ -37,6 +37,10 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'exportVhdl': return run(exportHdl('vhdl'))
     case 'exportVerilog': return run(exportHdl('verilog'))
     case 'exportZip': return run(exportZip())
+    case 'svgSettings': return st.set({ svgSettingsOpen: true })
+    case 'reloadLibrary':
+      if (!d) return
+      return run(core<LibNode>('lib.reload', { docId: d.id }).then((library) => st.setDoc(d.id, () => ({ library }))))
     case 'runFolderTests':
       return run(
         (async () => {
@@ -150,7 +154,7 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'speedTest':
       if (!d) return
       return run(core<{ value: number }>('analyse.speed', { docId: d.id }).then((r) => toast(t('speedResult', (r.value / 1000).toFixed(1)))))
-    case 'fsm': return run(core('classic.open', { mode: 'fsm' }).then(() => toast(t('classicOpened'))))
+    case 'fsm': return st.set({ fsmOpen: { path: null } })
     case 'tableEditor': return st.set({ analysisOpen: 'new' })
     case 'openClassic':
       if (!d) return

@@ -45,6 +45,7 @@ import java.util.List;
 public final class Sidecar {
     private static final String DOC_ID = "docId";
     private static final String SETTINGS_FILE = ".digitalnext.cfg";
+    private static final String SVG_SETTINGS_FILE = ".digitalnext-svg.cfg";
 
     private final Protocol protocol;
     private final HashMap<String, Handler> handlers = new HashMap<>();
@@ -81,9 +82,13 @@ public final class Sidecar {
      * On the first start the settings of Digital are copied.
      */
     private static void prepareSettings() {
+        File home = new File(System.getProperty("user.home"));
+        if (System.getProperty("digital.svgSettingsFile") == null) {
+            copyOnce(new File(home, ".svgStyle.cfg"), new File(home, SVG_SETTINGS_FILE));
+            System.setProperty("digital.svgSettingsFile", SVG_SETTINGS_FILE);
+        }
         if (System.getProperty("digital.settingsFile") != null)
             return;
-        File home = new File(System.getProperty("user.home"));
         File next = new File(home, SETTINGS_FILE);
         File orig = new File(home, ".digital.cfg");
         if (!next.exists() && orig.isFile()) {
@@ -94,6 +99,16 @@ public final class Sidecar {
             }
         }
         System.setProperty("digital.settingsFile", SETTINGS_FILE);
+    }
+
+    private static void copyOnce(File from, File to) {
+        if (!to.exists() && from.isFile()) {
+            try {
+                Files.copy(from.toPath(), to.toPath(), StandardCopyOption.COPY_ATTRIBUTES);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
     }
 
     /**
@@ -304,7 +319,8 @@ public final class Sidecar {
 
         Simulation.register(this, handlers);
         Features.register(this, handlers);
-        Tables.register(this, handlers);
+        Tables tables = Tables.register(this, handlers);
+        FsmSessions.register(this, handlers, tables);
         EditTools.register(this, handlers);
     }
 

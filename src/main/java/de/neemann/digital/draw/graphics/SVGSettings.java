@@ -49,7 +49,7 @@ public final class SVGSettings extends SettingsBase {
     }
 
     private SVGSettings() {
-        super(createKeyList(), ".svgStyle.cfg");
+        super(createKeyList(), System.getProperty("digital.svgSettingsFile", ".svgStyle.cfg"));
     }
 
     /**

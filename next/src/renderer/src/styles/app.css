@@ -1521,3 +1521,120 @@ input.readonly {
 .badge-dot.unknown {
   background: var(--fg-faint);
 }
+/* ---------- state machine editor ---------- */
+.fsm-backdrop {
+  padding-top: 24px;
+}
+.fsm-sheet {
+  width: calc(100vw - 48px);
+  height: calc(100vh - 48px);
+  max-height: none;
+}
+.fsm-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  min-height: 0;
+}
+.fsm-canvas-wrap {
+  position: relative;
+  background: var(--bg-canvas);
+  min-height: 0;
+}
+.fsm-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+  font-family: var(--font-ui);
+}
+.fsm-props {
+  border-left: 1px solid var(--border);
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+.fsm-props h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.fsm-hint {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-2);
+  margin: 0;
+  pointer-events: none;
+}
+.fsm-circle {
+  fill: var(--bg-raised);
+  stroke: var(--dig-main);
+  stroke-width: 3;
+}
+.fsm-rim {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0;
+  stroke-dasharray: 3 4;
+}
+.fsm-state:hover .fsm-rim {
+  stroke-opacity: 0.5;
+}
+.fsm-state.selected .fsm-circle {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.fsm-name {
+  text-anchor: middle;
+  fill: var(--fg);
+  font-size: 17px;
+  font-weight: 600;
+}
+.fsm-number {
+  text-anchor: middle;
+  fill: var(--fg-muted);
+  font-size: 13px;
+}
+.fsm-values {
+  text-anchor: middle;
+  fill: var(--dig-wire-value);
+  font-size: 14px;
+  font-family: var(--font-mono);
+}
+.fsm-trans path,
+.fsm-connect,
+.fsm-initial {
+  fill: none;
+  stroke: var(--dig-main);
+  stroke-width: 2.5;
+}
+.fsm-connect {
+  stroke: var(--accent);
+  stroke-dasharray: 6 5;
+}
+.fsm-trans.selected path {
+  stroke: var(--accent);
+}
+.fsm-arrowhead {
+  fill: var(--dig-main);
+}
+.fsm-handle {
+  fill: var(--bg-canvas);
+  stroke: var(--fg-muted);
+  stroke-width: 1.5;
+}
+.fsm-trans.selected .fsm-handle {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.fsm-label {
+  text-anchor: middle;
+  fill: var(--fg);
+  font-size: 14px;
+  font-family: var(--font-mono);
+  paint-order: stroke;
+  stroke: var(--bg-canvas);
+  stroke-width: 4px;
+}
+.fsm-canvas text {
+  pointer-events: none;
+  user-select: none;
+}

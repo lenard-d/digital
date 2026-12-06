@@ -274,7 +274,7 @@ function registerIpc(): void {
       title: opts?.title,
       defaultPath: opts?.defaultPath,
       properties: opts?.directory ? ['openDirectory'] : ['openFile', 'multiSelections'],
-      filters: opts?.filters ?? [{ name: 'Digital', extensions: ['dig'] }],
+      filters: opts?.filters ?? [{ name: 'Digital', extensions: ['dig', 'fsm', 'tru'] }],
     })
     return r.canceled ? [] : r.filePaths
   })
@@ -337,7 +337,7 @@ function examplesPath(): string | null {
 // ---------- files from the system ----------
 
 function openFromSystem(path: string): void {
-  if (!path.toLowerCase().endsWith('.dig')) return
+  if (!/\.(dig|fsm|tru)$/i.test(path)) return
   if (mainWindow && !mainWindow.webContents.isLoading()) {
     send('openPath', path)
     if (!background) mainWindow.show()

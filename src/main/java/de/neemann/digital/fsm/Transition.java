@@ -273,14 +273,14 @@ public class Transition extends Movable<Transition> {
     /**
      * @return the starting state
      */
-    State getStartState() {
+    public State getStartState() {
         return fromState;
     }
 
     /**
      * @return the target state
      */
-    State getTargetState() {
+    public State getTargetState() {
         return toState;
     }
 

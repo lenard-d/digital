@@ -6,15 +6,15 @@ import { AttrEditor } from '../inspector/editors'
 import { t } from '../../../shared/i18n'
 
 /** Digital's settings (language, symbols, tool paths ...), stored in ~/.digitalnext.cfg. */
-export function SettingsSheet(): React.JSX.Element {
-  const close = (): void => useStore.setState({ settingsOpen: false })
+export function SettingsSheet({ kind = 'settings' }: { kind?: 'settings' | 'svgSettings' }): React.JSX.Element {
+  const close = (): void => useStore.setState({ settingsOpen: false, svgSettingsOpen: false })
   const [data, setData] = useState<AttrsResult | null>(null)
   const load = (): void => {
-    core<AttrsResult>('settings.get').then(setData)
+    core<AttrsResult>(`${kind}.get`).then(setData)
   }
   useEffect(load, [])
   const apply = async (key: string, value: unknown): Promise<void> => {
-    const r = await core<{ restart: boolean }>('settings.set', { values: { [key]: value } })
+    const r = await core<{ restart: boolean }>(`${kind}.set`, { values: { [key]: value } })
     if (r.restart) toast(t('settingsRestart'))
     load()
   }

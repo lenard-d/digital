@@ -274,6 +274,30 @@ public class SidecarTest extends TestCase {
         assertTrue(files.length() > 0);
     }
 
+    public void testStateMachine() throws Exception {
+        JSONObject f = call("fsm.new", p());
+        int id = f.getInt("fsmId");
+        call("fsm.edit", p("fsmId", id, "op", "addState", "x", 0, "y", 0));
+        f = call("fsm.edit", p("fsmId", id, "op", "addState", "x", 300, "y", 0));
+        assertEquals(2, f.getJSONArray("states").length());
+        assertTrue(f.getJSONArray("states").getJSONObject(0).getBoolean("initial"));
+        call("fsm.edit", p("fsmId", id, "op", "addTransition", "from", 0, "to", 1, "condition", "A"));
+        f = call("fsm.edit", p("fsmId", id, "op", "addTransition", "from", 1, "to", 0, "condition", "!A"));
+        assertEquals(2, f.getJSONArray("transitions").length());
+        f = call("fsm.edit", p("fsmId", id, "op", "updateState", "index", 1, "values", "Y=1"));
+        assertEquals("Y=1", f.getJSONArray("states").getJSONObject(1).getString("values"));
+        f = call("fsm.undo", p("fsmId", id));
+        assertEquals("", f.getJSONArray("states").getJSONObject(1).getString("values"));
+        call("fsm.redo", p("fsmId", id));
+        JSONObject table = call("fsm.table", p("fsmId", id));
+        assertTrue(table.getJSONArray("outputs").toString().contains("Y"));
+        File file = File.createTempFile("next", ".fsm");
+        call("fsm.save", p("fsmId", id, "path", file.getPath()));
+        JSONObject again = call("fsm.open", p("path", file.getPath()));
+        assertEquals(2, again.getJSONArray("transitions").length());
+        file.delete();
+    }
+
     private static File findAnyWithTests() throws Exception {
         File dir = new File(Resources.getRoot(), "dig/test");
         File[] files = dir.listFiles((d, n) -> n.endsWith(".dig"));

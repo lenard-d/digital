@@ -29,6 +29,7 @@ import de.neemann.digital.draw.elements.Circuit;
 import de.neemann.digital.draw.graphics.Export;
 import de.neemann.digital.draw.graphics.GraphicSVG;
 import de.neemann.digital.draw.graphics.GraphicsImage;
+import de.neemann.digital.draw.graphics.SVGSettings;
 import de.neemann.digital.draw.library.ElementLibrary;
 import de.neemann.digital.draw.model.ModelCreator;
 import de.neemann.digital.gui.components.karnaugh.KarnaughMap;
@@ -138,6 +139,21 @@ public final class Features {
                 model.close();
                 d.getCircuit().clearState();
             }
+        });
+        handlers.put("svgSettings.get", p -> new JSONObject()
+                .put("title", Lang.get("menu_exportSVGSettings"))
+                .put("attrs", AttributeCodec.describe(SVGSettings.getInstance().getKeys(), SVGSettings.getInstance().getAttributes(), null)));
+        handlers.put("svgSettings.set", p -> {
+            ElementAttributes modified = new ElementAttributes(SVGSettings.getInstance().getAttributes());
+            AttributeCodec.apply(SVGSettings.getInstance().getKeys(), p.getJSONObject("values"), modified);
+            SVGSettings.getInstance().getAttributes().getValuesFrom(modified);
+            return new JSONObject().put("restart", false);
+        });
+        handlers.put("lib.reload", p -> {
+            DocumentSession d = sidecar.doc(p);
+            d.getLibrary().updateEntries();
+            d.getCircuit().clearState();
+            return LibraryCatalog.tree(d.getLibrary(), d.getShapeFactory());
         });
         handlers.put("settings.get", p -> new JSONObject()
                 .put("title", Lang.get("menu_editSettings"))
@@ -413,12 +429,18 @@ public final class Features {
             case "two":
                 mods = new ExpressionModifier[]{new NInputs(2)};
                 break;
+            case "three":
+                mods = new ExpressionModifier[]{new NInputs(3)};
+                break;
             default:
                 mods = new ExpressionModifier[]{ExpressionModifier.IDENTITY};
         }
+        boolean jk = mode.equals("jk");
         CircuitBuilder builder = new CircuitBuilder(shapeFactory, tt.getVars())
+                .setUseJK(jk)
+                .setUseLUTs(mode.equals("lut"))
                 .setModelAnalyzerInfo(tt.getModelAnalyzerInfo());
-        new BuilderExpressionCreator(builder, mods).create(store);
+        new BuilderExpressionCreator(builder, mods).setUseJKOptimizer(jk).create(store);
         return builder.createCircuit();
     }
 

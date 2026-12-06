@@ -16,7 +16,7 @@ export type CommandId =
   | 'truthTable' | 'stats' | 'pathLen' | 'speedTest' | 'fsm' | 'tableEditor' | 'expression' | 'openClassic'
   | 'labelPins' | 'addPrefix' | 'removePrefix' | 'removePinNumbers' | 'pinWizard' | 'powerSupply' | 'restoreFuses'
   | 'orderInputs' | 'orderOutputs' | 'orderMeasurements' | 'inputsToDefault' | 'fixtureRow' | 'fixtureDone'
-  | 'exportZip' | 'runFolderTests'
+  | 'exportZip' | 'runFolderTests' | 'svgSettings' | 'reloadLibrary'
   | 'shortcuts' | 'componentHelp' | 'welcome'
 
 export type CommandSpec = {
@@ -49,6 +49,7 @@ export const MENUS: MenuSpec[] = [
         submenu: 'export',
         items: [
           { id: 'exportSvg', label: 'exportSvg' },
+          { id: 'svgSettings', label: 'svgSettings' },
           { id: 'exportPng', label: 'exportPng' },
           { id: 'exportPngLarge', label: 'exportPngLarge' },
           { id: 'exportVhdl', label: 'exportVhdl' },
@@ -110,6 +111,7 @@ export const MENUS: MenuSpec[] = [
       { id: 'togglePalette', label: 'togglePalette', accelerator: 'CmdOrCtrl+Alt+1' },
       { id: 'toggleInspector', label: 'toggleInspector', accelerator: 'CmdOrCtrl+Alt+2' },
       { id: 'togglePanel', label: 'togglePanel', accelerator: 'CmdOrCtrl+J' },
+      { id: 'reloadLibrary', label: 'reloadLibrary' },
       { id: 'presentation', label: 'presentation', accelerator: 'CmdOrCtrl+Shift+P' },
     ],
   },
