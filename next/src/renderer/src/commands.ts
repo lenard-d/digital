@@ -86,7 +86,8 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'runTests': return run(runTests())
     case 'values': return st.set({ panelOpen: true, panelTab: 'values' })
     case 'graph': return st.set({ panelOpen: true, panelTab: 'values' })
-    case 'truthTable': return st.set({ analysisOpen: true })
+    case 'truthTable': return st.set({ analysisOpen: 'circuit' })
+    case 'expression': return st.set({ analysisOpen: 'expression' })
     case 'stats': return st.set({ statsOpen: true })
     case 'pathLen':
       if (!d) return
@@ -95,7 +96,7 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
       if (!d) return
       return run(core<{ value: number }>('analyse.speed', { docId: d.id }).then((r) => toast(t('speedResult', (r.value / 1000).toFixed(1)))))
     case 'fsm': return run(core('classic.open', { mode: 'fsm' }).then(() => toast(t('classicOpened'))))
-    case 'tableEditor': return run(core('classic.open', { mode: 'table' }).then(() => toast(t('classicOpened'))))
+    case 'tableEditor': return st.set({ analysisOpen: 'new' })
     case 'openClassic':
       if (!d) return
       return run(core('classic.open', { mode: 'main', ...(d.snapshot.file ? { path: d.snapshot.file } : {}) }).then(() => toast(t('classicOpened'))))

@@ -54,7 +54,8 @@ type Store = {
   panelTab: PanelTab
   presentation: boolean
   commandOpen: boolean
-  analysisOpen: boolean
+  /** Truth table sheet: of the current circuit, a new table, or with the expression field focused. */
+  analysisOpen: 'circuit' | 'new' | 'expression' | null
   shortcutsOpen: boolean
   settingsOpen: boolean
   statsOpen: boolean
@@ -77,7 +78,7 @@ export const useStore = create<Store>((set) => ({
   panelTab: 'tests',
   presentation: false,
   commandOpen: false,
-  analysisOpen: false,
+  analysisOpen: null,
   shortcutsOpen: false,
   settingsOpen: false,
   statsOpen: false,

@@ -304,6 +304,7 @@ public final class Sidecar {
 
         Simulation.register(this, handlers);
         Features.register(this, handlers);
+        Tables.register(this, handlers);
     }
 
     private JSONObject renderItems(List<Movable> items) {

@@ -192,6 +192,27 @@ public class SidecarTest extends TestCase {
         call("sim.stop", p("docId", doc));
     }
 
+    public void testTruthTableEditingAndExpressions() {
+        JSONObject t = call("table.new", p("inputs", 2, "outputs", 1));
+        int id = t.getInt("tableId");
+        assertEquals(4, t.getJSONArray("rows").length());
+        t = call("table.set", p("tableId", id, "row", 3, "output", 0, "value", "1"));
+        assertEquals("1", t.getJSONArray("rows").getJSONArray(3).getString(2));
+        assertTrue(t.getJSONArray("expressions").getJSONObject(0).getString("expr").contains("A"));
+        t = call("table.addInput", p("tableId", id));
+        assertEquals(8, t.getJSONArray("rows").length());
+        t = call("table.rename", p("tableId", id, "column", 3, "name", "Q"));
+        assertEquals("Q", t.getJSONArray("outputs").getString(0));
+        JSONObject doc = call("table.createCircuit", p("tableId", id, "mode", "nand"));
+        assertTrue(doc.getJSONArray("elements").length() > 0);
+
+        JSONObject c = call("expr.createCircuit", p("text", "Y = A B + !C"));
+        boolean hasY = false;
+        for (int i = 0; i < c.getJSONArray("elements").length(); i++)
+            hasY |= "Y".equals(c.getJSONArray("elements").getJSONObject(i).optString("label"));
+        assertTrue(hasY);
+    }
+
     private static File findAnyWithTests() throws Exception {
         File dir = new File(Resources.getRoot(), "dig/test");
         File[] files = dir.listFiles((d, n) -> n.endsWith(".dig"));

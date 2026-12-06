@@ -234,7 +234,7 @@ public final class Features {
         c.put("truncated", tr.toManyResults() || total > MAX_TEST_ROWS);
     }
 
-    private static TruthTable truthTable(DocumentSession d) throws Exception {
+    static TruthTable truthTableOf(DocumentSession d) throws Exception {
         Model model = new ModelCreator(d.getCircuit(), new SubstituteLibrary(d.getLibrary())).createModel(false);
         try {
             model.checkForInvalidSignals();
@@ -245,7 +245,16 @@ public final class Features {
     }
 
     private static JSONObject analyse(DocumentSession d) throws Exception {
-        TruthTable tt = truthTable(d);
+        return describeTable(truthTableOf(d));
+    }
+
+    /**
+     * Describes a truth table with its minimized expressions and K-maps
+     *
+     * @param tt the table
+     * @return the JSON object
+     */
+    static JSONObject describeTable(TruthTable tt) {
         JSONObject o = new JSONObject();
         o.put("inputs", new JSONArray(tt.getVarNames()));
         o.put("outputs", new JSONArray(tt.getResultNames()));
@@ -378,7 +387,19 @@ public final class Features {
     }
 
     private static Circuit synthesize(DocumentSession d, String mode) throws Exception {
-        TruthTable tt = truthTable(d);
+        return synthesize(truthTableOf(d), d.getShapeFactory(), mode);
+    }
+
+    /**
+     * Creates a circuit from a truth table, like Digital's "Create circuit" menu
+     *
+     * @param tt           the table
+     * @param shapeFactory the shape factory
+     * @param mode         normal, nand, nor or two
+     * @return the circuit
+     * @throws Exception Exception
+     */
+    static Circuit synthesize(TruthTable tt, de.neemann.digital.draw.shapes.ShapeFactory shapeFactory, String mode) throws Exception {
         ExpressionListenerStore store = new ExpressionListenerStore(null);
         new ExpressionCreator(tt).create(store);
         ExpressionModifier[] mods;
@@ -395,7 +416,7 @@ public final class Features {
             default:
                 mods = new ExpressionModifier[]{ExpressionModifier.IDENTITY};
         }
-        CircuitBuilder builder = new CircuitBuilder(d.getShapeFactory(), tt.getVars())
+        CircuitBuilder builder = new CircuitBuilder(shapeFactory, tt.getVars())
                 .setModelAnalyzerInfo(tt.getModelAnalyzerInfo());
         new BuilderExpressionCreator(builder, mods).create(store);
         return builder.createCircuit();

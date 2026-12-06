@@ -114,7 +114,7 @@ export function App(): React.JSX.Element {
       </div>
       {doc && <StatusBar doc={doc} />}
       {commandOpen && <CommandPalette />}
-      {analysisOpen && doc && <AnalysisView doc={doc} />}
+      {analysisOpen && (doc || analysisOpen !== 'circuit') && <AnalysisView doc={doc} mode={analysisOpen} />}
       {shortcutsOpen && <ShortcutsSheet />}
       {settingsOpen && <SettingsSheet />}
       {statsOpen && doc && <StatsSheet doc={doc} />}
