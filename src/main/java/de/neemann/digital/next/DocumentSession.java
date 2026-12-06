@@ -56,6 +56,7 @@ public final class DocumentSession {
     private final UndoManager<Circuit> undo;
     private File file;
     private int version;
+    private long loadedStamp;
 
     /**
      * Creates a new document session
@@ -72,6 +73,7 @@ public final class DocumentSession {
         if (file != null) {
             library.setRootFilePath(file.getParentFile());
             circuit = Circuit.loadCircuit(file, shapeFactory);
+            loadedStamp = file.lastModified();
         } else
             circuit = new Circuit();
         this.file = file;
@@ -204,6 +206,7 @@ public final class DocumentSession {
      */
     public void save(File target) throws IOException, ModifyException {
         getCircuit().save(target);
+        loadedStamp = target.lastModified();
         undo.applyWithoutHistory(circuit -> circuit.setOrigin(target));
         undo.saved();
         boolean newRoot = library.getRootFilePath() == null || file == null || !target.getParentFile().equals(file.getParentFile());
@@ -211,6 +214,36 @@ public final class DocumentSession {
         library.invalidateElement(target);
         if (newRoot)
             library.setRootFilePath(target.getParentFile());
+        version++;
+    }
+
+    /**
+     * Loads the file again if another program changed it and this document has no unsaved changes.
+     *
+     * @return true if the circuit was reloaded
+     * @throws IOException IOException
+     */
+    public boolean reloadIfChanged() throws IOException {
+        if (file == null || !file.exists() || file.lastModified() == loadedStamp || undo.isModified())
+            return false;
+        library.invalidateElement(file);
+        Circuit c = Circuit.loadCircuit(file, shapeFactory);
+        loadedStamp = file.lastModified();
+        undo.setInitial(c);
+        version++;
+        return true;
+    }
+
+    /**
+     * Called when another document saved a file. If this circuit uses it as a subcircuit,
+     * the next render shows the new version.
+     *
+     * @param saved the saved file
+     * @throws IOException IOException
+     */
+    public void fileSaved(File saved) throws IOException {
+        library.invalidateElement(saved);
+        getCircuit().clearState();
         version++;
     }
 

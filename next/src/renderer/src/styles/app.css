@@ -1232,3 +1232,17 @@ input.readonly {
 :root[data-opaque='true'] .app {
   background: var(--bg-window);
 }
+.settings-body {
+  padding: var(--space-4);
+  overflow-y: auto;
+  grid-template-columns: 1fr;
+  max-width: 640px;
+}
+.attr-help {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--fg-faint);
+}
+.stats {
+  width: min(640px, calc(100vw - 48px));
+}

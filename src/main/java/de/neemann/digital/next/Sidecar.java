@@ -166,6 +166,17 @@ public final class Sidecar {
             if (target == null)
                 throw new IOException("no file name");
             d.save(target);
+            for (DocumentSession other : docs.values())
+                if (other != d) {
+                    other.fileSaved(target);
+                    protocol.event("doc.changed", snapshot(other));
+                }
+            return snapshot(d);
+        });
+        handlers.put("doc.refresh", p -> {
+            DocumentSession d = doc(p);
+            if (simulations.containsKey(d.getId()) || !d.reloadIfChanged())
+                return JSONObject.NULL;
             return snapshot(d);
         });
         handlers.put("doc.undo", p -> {

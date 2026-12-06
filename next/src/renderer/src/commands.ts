@@ -3,7 +3,8 @@ import {
   closeDoc, copySelection, deleteSelection, newDoc, nudgeSelection, openDialog, openPath, redo, rotateSelection, run,
   runTests, save, selectAll, simCall, startSim, stopSim, undo,
 } from './actions'
-import { activeDoc, useStore } from './store'
+import { activeDoc, toast, useStore } from './store'
+import { t } from '../../shared/i18n'
 import { beginInsert, beginPaste, rotateFloating, useInsert } from './canvas/insert'
 import { core, dn } from './api'
 import { exportImage, exportHdl } from './exporting'
@@ -83,7 +84,18 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'values': return st.set({ panelOpen: true, panelTab: 'values' })
     case 'graph': return st.set({ panelOpen: true, panelTab: 'values' })
     case 'truthTable': return st.set({ analysisOpen: true })
-    case 'stats': return st.set({ analysisOpen: true })
+    case 'stats': return st.set({ statsOpen: true })
+    case 'pathLen':
+      if (!d) return
+      return run(core<{ value: number }>('analyse.pathLen', { docId: d.id }).then((r) => toast(t('pathLenResult', r.value))))
+    case 'speedTest':
+      if (!d) return
+      return run(core<{ value: number }>('analyse.speed', { docId: d.id }).then((r) => toast(t('speedResult', (r.value / 1000).toFixed(1)))))
+    case 'fsm': return run(core('classic.open', { mode: 'fsm' }).then(() => toast(t('classicOpened'))))
+    case 'tableEditor': return run(core('classic.open', { mode: 'table' }).then(() => toast(t('classicOpened'))))
+    case 'openClassic':
+      if (!d) return
+      return run(core('classic.open', { mode: 'main', ...(d.snapshot.file ? { path: d.snapshot.file } : {}) }).then(() => toast(t('classicOpened'))))
     case 'shortcuts': return st.set({ shortcutsOpen: true })
     case 'componentHelp': return st.set({ helpFor: '' })
     case 'welcome': return st.set({ activeId: null })

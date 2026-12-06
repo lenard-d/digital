@@ -56,6 +56,7 @@ type Store = {
   analysisOpen: boolean
   shortcutsOpen: boolean
   settingsOpen: boolean
+  statsOpen: boolean
   helpFor: string | null
   toasts: Toast[]
   recentElements: string[]
@@ -78,6 +79,7 @@ export const useStore = create<Store>((set) => ({
   analysisOpen: false,
   shortcutsOpen: false,
   settingsOpen: false,
+  statsOpen: false,
   helpFor: null,
   toasts: [],
   recentElements: [],

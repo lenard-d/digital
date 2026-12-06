@@ -13,7 +13,7 @@ export type CommandId =
   | 'togglePalette' | 'toggleInspector' | 'togglePanel' | 'presentation' | 'commandPalette'
   | 'simStart' | 'simMicro' | 'simStop' | 'simStep' | 'simRunToBreak' | 'simClock'
   | 'runTests' | 'values' | 'graph'
-  | 'truthTable' | 'stats'
+  | 'truthTable' | 'stats' | 'pathLen' | 'speedTest' | 'fsm' | 'tableEditor' | 'openClassic'
   | 'shortcuts' | 'componentHelp' | 'welcome'
 
 export type CommandSpec = {
@@ -40,6 +40,7 @@ export const MENUS: MenuSpec[] = [
       { id: 'closeTab', label: 'closeTab', accelerator: 'CmdOrCtrl+W' },
       { id: 'save', label: 'save', accelerator: 'CmdOrCtrl+S' },
       { id: 'saveAs', label: 'saveAs', accelerator: 'Shift+CmdOrCtrl+S' },
+      { id: 'openClassic', label: 'openClassic' },
       'separator',
       {
         submenu: 'export',
@@ -109,6 +110,11 @@ export const MENUS: MenuSpec[] = [
     items: [
       { id: 'truthTable', label: 'truthTable', accelerator: 'CmdOrCtrl+Shift+A' },
       { id: 'stats', label: 'stats' },
+      { id: 'pathLen', label: 'pathLen' },
+      { id: 'speedTest', label: 'speedTest' },
+      'separator',
+      { id: 'tableEditor', label: 'tableEditor' },
+      { id: 'fsm', label: 'fsm' },
     ],
   },
 ]

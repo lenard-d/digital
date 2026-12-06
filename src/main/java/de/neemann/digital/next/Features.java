@@ -18,6 +18,8 @@ import de.neemann.digital.analyse.expression.modify.NOr;
 import de.neemann.digital.builder.circuit.CircuitBuilder;
 import de.neemann.digital.core.ErrorDetector;
 import de.neemann.digital.core.Model;
+import de.neemann.digital.core.SpeedTest;
+import de.neemann.digital.gui.Settings;
 import de.neemann.digital.core.element.ElementAttributes;
 import de.neemann.digital.core.element.ElementTypeDescription;
 import de.neemann.digital.core.element.Key;
@@ -117,6 +119,52 @@ public final class Features {
         });
         handlers.put("lib.help", p -> help(sidecar.library(p), p.getString(NAME)));
         handlers.put("analyse.stats", p -> stats(sidecar.doc(p)));
+        handlers.put("analyse.pathLen", p -> {
+            DocumentSession d = sidecar.doc(p);
+            Model model = new ModelCreator(d.getCircuit(), d.getLibrary()).createModel(false);
+            try {
+                return new JSONObject().put("value", new ModelAnalyser(model).calcMaxPathLen());
+            } finally {
+                model.close();
+            }
+        });
+        handlers.put("analyse.speed", p -> {
+            DocumentSession d = sidecar.doc(p);
+            Model model = new ModelCreator(d.getCircuit(), d.getLibrary()).createModel(false);
+            try {
+                double hz = new SpeedTest(model).calculate();
+                return new JSONObject().put("value", hz);
+            } finally {
+                model.close();
+                d.getCircuit().clearState();
+            }
+        });
+        handlers.put("settings.get", p -> new JSONObject()
+                .put("title", Lang.get("menu_editSettings"))
+                .put("attrs", AttributeCodec.describe(Settings.getInstance().getKeys(), Settings.getInstance().getAttributes(), null)));
+        handlers.put("settings.set", p -> {
+            ElementAttributes modified = new ElementAttributes(Settings.getInstance().getAttributes());
+            AttributeCodec.apply(Settings.getInstance().getKeys(), p.getJSONObject("values"), modified);
+            boolean restart = Settings.getInstance().requiresRestart(modified);
+            Settings.getInstance().getAttributes().getValuesFrom(modified);
+            return new JSONObject().put("restart", restart);
+        });
+        handlers.put("classic.open", p -> {
+            String java = new File(new File(System.getProperty("java.home"), "bin"), "java").getPath();
+            String jar = new File(Features.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getPath();
+            ArrayList<String> cmd = new ArrayList<>();
+            cmd.add(java);
+            cmd.add("-Ddigital.settingsFile=" + System.getProperty("digital.settingsFile", ".digitalnext.cfg"));
+            cmd.add("-cp");
+            cmd.add(jar);
+            cmd.add(ClassicWindow.class.getName());
+            cmd.add(p.getString("mode"));
+            if (p.has("path"))
+                cmd.add(p.getString("path"));
+            // the child must not write into the protocol stream on stdout
+            new ProcessBuilder(cmd).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+            return null;
+        });
     }
 
     private static JSONObject runTests(DocumentSession d) throws Exception {

@@ -221,3 +221,12 @@ export async function runTests(): Promise<void> {
 export function rememberElement(name: string): void {
   useStore.setState((s) => ({ recentElements: [name, ...s.recentElements.filter((n) => n !== name)].slice(0, 8) }))
 }
+
+/** Reloads documents whose file changed on disk and that have no unsaved changes. */
+export async function refreshFromDisk(): Promise<void> {
+  for (const d of useStore.getState().docs) {
+    if (!d.snapshot.file || d.snapshot.modified || d.sim) continue
+    const s = await core<Snapshot | null>('doc.refresh', { docId: d.id })
+    if (s) applySnapshot(s, EMPTY_SEL)
+  }
+}

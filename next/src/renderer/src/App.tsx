@@ -3,10 +3,10 @@ import { useActiveDoc, useStore, applyFrame, toast, type DocState } from './stor
 import { Canvas } from './canvas/Canvas'
 import { Palette } from './palette/Palette'
 import { Inspector } from './inspector/Inspector'
-import { closeAll, docTitle, closeDoc, run, showSimError, openPath } from './actions'
+import { applySnapshot, closeAll, docTitle, closeDoc, run, showSimError, openPath, refreshFromDisk } from './actions'
 import { installShortcuts, runCommand } from './commands'
 import { dn, core } from './api'
-import type { SimError, SimFrame } from './protocol'
+import type { SimError, SimFrame, Snapshot } from './protocol'
 import { Welcome } from './shell/Welcome'
 import { BottomPanel } from './panels/BottomPanel'
 import { CommandPalette } from './shell/CommandPalette'
@@ -14,12 +14,14 @@ import { AnalysisView } from './analysis/AnalysisView'
 import { ShortcutsSheet } from './shell/ShortcutsSheet'
 import { ComponentHelp } from './shell/ComponentHelp'
 import { useMenuSync } from './shell/menuSync'
+import { SettingsSheet } from './shell/SettingsSheet'
+import { StatsSheet } from './shell/StatsSheet'
 import { setLanguage, t } from '../../shared/i18n'
 
 export function App(): React.JSX.Element {
   const doc = useActiveDoc()
   const docs = useStore((s) => s.docs)
-  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, helpFor, toasts } = useStore()
+  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, settingsOpen, statsOpen, helpFor, toasts } = useStore()
   const [ready, setReady] = useState(false)
   const [dropping, setDropping] = useState(false)
   useMenuSync()
@@ -29,6 +31,7 @@ export function App(): React.JSX.Element {
       dn.onMenuCommand((id, arg) => runCommand(id, arg)),
       dn.onSidecarEvent((name, params) => {
         if (name === 'sim.frame') applyFrame(params as SimFrame)
+        else if (name === 'doc.changed') applySnapshot(params as Snapshot)
         else if (name === 'sim.error') {
           const e = params as SimError
           if (e.docId !== undefined) showSimError(e.docId, e)
@@ -45,6 +48,12 @@ export function App(): React.JSX.Element {
         )
       }),
       installShortcuts(),
+      (() => {
+        // A file changed by another program (or the classic window) is reloaded when the user comes back.
+        const onFocus = (): void => run(refreshFromDisk())
+        window.addEventListener('focus', onFocus)
+        return () => window.removeEventListener('focus', onFocus)
+      })(),
     ]
     ;(async () => {
       const hello = await core<{ language: string }>('app.hello')
@@ -105,6 +114,8 @@ export function App(): React.JSX.Element {
       {commandOpen && <CommandPalette />}
       {analysisOpen && doc && <AnalysisView doc={doc} />}
       {shortcutsOpen && <ShortcutsSheet />}
+      {settingsOpen && <SettingsSheet />}
+      {statsOpen && doc && <StatsSheet doc={doc} />}
       {helpFor !== null && <ComponentHelp name={helpFor} />}
       {dropping && <div className="drop-overlay">{t('dropToOpen')}</div>}
       <div className="toasts" role="status" aria-live="polite">
