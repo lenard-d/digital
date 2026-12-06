@@ -294,6 +294,14 @@ function registerIpc(): void {
     return (['save', 'cancel', 'discard'] as const)[r.response]
   })
 
+  // Native context menu for the canvas. Items are command ids; the renderer runs the chosen one.
+  ipcMain.handle('menu:context', (_e, items: { id: string; label: string; enabled?: boolean }[]) => {
+    const menu = Menu.buildFromTemplate(
+      items.map((it) => (it.id === '-' ? { type: 'separator' as const } : { label: it.label, enabled: it.enabled ?? true, click: () => send(it.id) })),
+    )
+    if (mainWindow) menu.popup({ window: mainWindow })
+  })
+
   ipcMain.handle('clipboard:read', () => clipboard.readText())
   ipcMain.handle('clipboard:write', (_e, text: string) => clipboard.writeText(text))
   ipcMain.handle('shell:reveal', (_e, path: string) => shell.showItemInFolder(path))

@@ -24,6 +24,7 @@ const api = {
   openDialog: (opts?: unknown) => ipcRenderer.invoke('dialog:open', opts),
   saveDialog: (opts?: unknown) => ipcRenderer.invoke('dialog:save', opts),
   unsavedDialog: (name: string) => ipcRenderer.invoke('dialog:unsaved', name),
+  contextMenu: (items: { id: string; label: string; enabled?: boolean }[]) => ipcRenderer.invoke('menu:context', items),
   readClipboard: () => ipcRenderer.invoke('clipboard:read'),
   writeClipboard: (text: string) => ipcRenderer.invoke('clipboard:write', text),
   reveal: (path: string) => ipcRenderer.invoke('shell:reveal', path),

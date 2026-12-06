@@ -58,7 +58,11 @@ export type SimFrame = {
   signals?: { names: string[]; bits: number[] }
   /** Values recorded since the last frame, one row per step. */
   rows?: string[][]
+  /** Text of Terminal components and pending keys of Keyboard components. */
+  io?: IoDevice[]
 }
+
+export type IoDevice = { kind: 'terminal' | 'keyboard'; label: string; text: string }
 
 export type SimError = { docId?: number; error: string; errorElements: number[]; errorWires: number[] }
 

@@ -9,6 +9,7 @@ import { cancelFloating, useInsert, type Floating } from './insert'
 import type { ElementInfo, Snapshot, WireInfo } from '../protocol'
 import { InputPopover, type EditValue } from './InputPopover'
 import { t } from '../../../shared/i18n'
+import { dn } from '../api'
 
 /**
  * Feel values. Found by trial on a trackpad and a notched mouse wheel.
@@ -372,6 +373,41 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
     else window.dispatchEvent(new CustomEvent('dn-inspector-focus'))
   }
 
+  // Right click: select what is under the pointer and show the native context menu.
+  const onContextMenu = (e: React.MouseEvent): void => {
+    e.preventDefault()
+    if (sim) return
+    const p = world(e)
+    const ei = hitElement(elements, p)
+    const wi = ei < 0 ? hitWire(wires, p, WIRE_HIT_PX / view.scale) : -1
+    let sel = doc.selection
+    if (ei >= 0 && !selected.e.has(ei)) sel = { elements: [ei], wires: [] }
+    else if (wi >= 0 && !selected.w.has(wi)) sel = { elements: [], wires: [wi] }
+    else if (ei < 0 && wi < 0) sel = EMPTY_SEL
+    select(sel)
+    const has = sel.elements.length + sel.wires.length > 0
+    const el = ei >= 0 ? elements[ei] : null
+    const items = has
+      ? [
+          ...(el?.file ? [{ id: 'openPath:' + el.file, label: t('openSubcircuit') }, { id: '-', label: '' }] : []),
+          { id: 'rotate', label: t('rotate') },
+          { id: 'duplicate', label: t('duplicate') },
+          { id: 'copy', label: t('copy') },
+          { id: 'cut', label: t('cut') },
+          { id: '-', label: '' },
+          { id: 'delete', label: t('delete') },
+          ...(el && sel.elements.length === 1 ? [{ id: '-', label: '' }, { id: 'help:' + el.name, label: t('help') }] : []),
+        ]
+      : [
+          { id: 'paste', label: t('paste') },
+          { id: 'selectAll', label: t('selectAll') },
+          { id: '-', label: '' },
+          { id: 'circuitSettings', label: t('circuitSettings') },
+          { id: 'fit', label: t('fit') },
+        ]
+    void dn.contextMenu(items)
+  }
+
   const onWheel = (e: React.WheelEvent): void => {
     const { sx, sy } = local(e)
     if (e.ctrlKey || e.metaKey) setView(zoomAt(view, Math.exp(-e.deltaY * WHEEL_ZOOM_SPEED * (e.ctrlKey ? 4 : 1)), sx, sy))
@@ -497,7 +533,7 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
       }}
       onDoubleClick={onDoubleClick}
       onWheel={onWheel}
-      onContextMenu={(e) => e.preventDefault()}
+      onContextMenu={onContextMenu}
     >
       <svg className="canvas-svg" width={size.w} height={size.h}>
         <defs>

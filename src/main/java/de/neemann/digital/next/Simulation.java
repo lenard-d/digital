@@ -17,6 +17,9 @@ import de.neemann.digital.core.SyncAccess;
 import de.neemann.digital.data.Value;
 import de.neemann.digital.gui.components.CircuitModifierPostClosed;
 import de.neemann.digital.gui.components.OrderMerger;
+import de.neemann.digital.gui.components.terminal.Keyboard;
+import de.neemann.digital.gui.components.terminal.Terminal;
+import de.neemann.digital.gui.components.terminal.TerminalInterface;
 import de.neemann.digital.undo.Modification;
 import de.neemann.digital.core.element.Keys;
 import de.neemann.digital.core.io.In;
@@ -57,6 +60,8 @@ public final class Simulation implements StatusInterface {
      */
     private static final int FRAME_MS = 33;
     private static final String DOC_ID = "docId";
+    /** Characters kept per terminal. Older text scrolls out. */
+    private static final int MAX_TERMINAL_CHARS = 20000;
 
     private final Sidecar sidecar;
     private final DocumentSession doc;
@@ -77,6 +82,8 @@ public final class Simulation implements StatusInterface {
     private final ArrayList<String[]> pendingRows = new ArrayList<>();
     private boolean sentSignals;
     private final ArrayList<Modification<Circuit>> postModifications = new ArrayList<>();
+    private final java.util.LinkedHashMap<String, StringBuilder> terminals = new java.util.LinkedHashMap<>();
+    private final java.util.LinkedHashMap<String, StringBuilder> keyboards = new java.util.LinkedHashMap<>();
 
     /**
      * Registers the request handlers
@@ -114,6 +121,7 @@ public final class Simulation implements StatusInterface {
         handlers.put("sim.runToBreak", p -> sim(sidecar, p).runToBreak());
         handlers.put("sim.clock", p -> sim(sidecar, p).toggleClock());
         handlers.put("sim.key", p -> sim(sidecar, p).key(p.getInt("code"), p.getBoolean("pressed")));
+        handlers.put("sim.type", p -> sim(sidecar, p).typeKeys(p.getString("label"), p.getString("text")));
     }
 
     private static Simulation sim(Sidecar sidecar, JSONObject p) {
@@ -192,6 +200,7 @@ public final class Simulation implements StatusInterface {
         });
 
         startRecording(c);
+        connectTerminals();
         model.init();
         if (micro) {
             synchronized (highlighted) {
@@ -238,6 +247,70 @@ public final class Simulation implements StatusInterface {
                 return new ModelEventType[]{ModelEventType.STARTED, ModelEventType.STEP, ModelEventType.MICROSTEP, ModelEventType.CHECKBURN};
             }
         });
+    }
+
+    /**
+     * Connects Terminal and Keyboard components to the user interface instead of Swing windows.
+     */
+    private void connectTerminals() {
+        for (Terminal t : model.findNode(Terminal.class)) {
+            StringBuilder text = new StringBuilder();
+            terminals.put(t.getLabel(), text);
+            t.setTerminalInterface(new TerminalInterface() {
+                @Override
+                public void addChar(char value) {
+                    synchronized (terminals) {
+                        if (value == '\b' || value == 127) {
+                            if (text.length() > 0) text.setLength(text.length() - 1);
+                        } else
+                            text.append(value);
+                        if (text.length() > MAX_TERMINAL_CHARS)
+                            text.delete(0, text.length() - MAX_TERMINAL_CHARS);
+                    }
+                    dirty = true;
+                }
+
+                @Override
+                public String getText() {
+                    synchronized (terminals) {
+                        return text.toString();
+                    }
+                }
+            });
+        }
+        for (Keyboard k : model.findNode(Keyboard.class)) {
+            StringBuilder queue = new StringBuilder();
+            keyboards.put(k.getLabel(), queue);
+            k.setKeyboard(new Keyboard.KeyboardInterface() {
+                @Override
+                public int getChar() {
+                    synchronized (keyboards) {
+                        return queue.length() == 0 ? 0 : queue.charAt(0);
+                    }
+                }
+
+                @Override
+                public void deleteFirstChar() {
+                    synchronized (keyboards) {
+                        if (queue.length() > 0) queue.deleteCharAt(0);
+                    }
+                    dirty = true;
+                }
+            });
+        }
+    }
+
+    private Object typeKeys(String label, String text) {
+        StringBuilder q = keyboards.get(label);
+        if (q == null)
+            throw new IllegalArgumentException("no keyboard " + label);
+        synchronized (keyboards) {
+            q.append(text);
+        }
+        // a keyboard changes its outputs without a clock, so let the model react
+        model.modify(() -> { });
+        dirty = true;
+        return null;
     }
 
     /**
@@ -302,6 +375,18 @@ public final class Simulation implements StatusInterface {
                 bits.put(sig.getValue().getBits());
             }
             f.put("signals", new JSONObject().put("names", names).put("bits", bits));
+        }
+        if (!terminals.isEmpty() || !keyboards.isEmpty()) {
+            JSONArray io = new JSONArray();
+            synchronized (terminals) {
+                for (Map.Entry<String, StringBuilder> e : terminals.entrySet())
+                    io.put(new JSONObject().put("kind", "terminal").put("label", e.getKey()).put("text", e.getValue().toString()));
+            }
+            synchronized (keyboards) {
+                for (Map.Entry<String, StringBuilder> e : keyboards.entrySet())
+                    io.put(new JSONObject().put("kind", "keyboard").put("label", e.getKey()).put("text", e.getValue().toString()));
+            }
+            f.put("io", io);
         }
         synchronized (pendingRows) {
             if (!pendingRows.isEmpty()) {

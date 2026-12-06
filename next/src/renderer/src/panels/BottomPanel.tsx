@@ -1,6 +1,7 @@
 import { useStore, type DocState } from '../store'
 import { TestPanel } from './TestPanel'
 import { ValuesPanel } from './ValuesPanel'
+import { IoPanel } from './IoPanel'
 import { t } from '../../../shared/i18n'
 
 /** Panel below the canvas: test results and measured values. */
@@ -16,12 +17,19 @@ export function BottomPanel({ doc }: { doc: DocState }): React.JSX.Element {
         <button type="button" role="tab" aria-selected={tab === 'values'} onClick={() => set({ panelTab: 'values' })}>
           {t('measurements')}
         </button>
+        {doc.sim?.io && doc.sim.io.length > 0 && (
+          <button type="button" role="tab" aria-selected={tab === 'io'} onClick={() => set({ panelTab: 'io' })}>
+            {t('terminal')}
+          </button>
+        )}
         <span className="spacer" />
         <button type="button" className="icon-button" aria-label={t('close')} onClick={() => set({ panelOpen: false })}>
           ×
         </button>
       </header>
-      <div className="panel-body">{tab === 'tests' ? <TestPanel doc={doc} /> : <ValuesPanel doc={doc} />}</div>
+      <div className="panel-body">
+        {tab === 'tests' ? <TestPanel doc={doc} /> : tab === 'io' ? <IoPanel doc={doc} /> : <ValuesPanel doc={doc} />}
+      </div>
     </section>
   )
 }

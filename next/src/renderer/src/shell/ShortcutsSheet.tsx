@@ -3,14 +3,16 @@ import { allCommands } from '../../../shared/commands'
 import { t } from '../../../shared/i18n'
 import { formatAccelerator } from './keys'
 
-const CANVAS_KEYS: [string, string][] = [
-  ['Drag', 'Move selection / draw wire from a pin'],
-  ['⌥ Drag', 'Start a wire on an existing wire'],
-  ['Space + Drag', 'Pan'],
-  ['⌘ Scroll / Pinch', 'Zoom'],
-  ['Arrows', 'Move selection one grid step (⇧: five)'],
-  ['L', 'Insert last used component'],
-  ['Esc', 'Cancel, clear selection, stop simulation'],
+import type { StringKey } from '../../../shared/i18n'
+
+const CANVAS_KEYS: [string, StringKey][] = [
+  ['↖ Ziehen / Drag', 'keyDrag'],
+  ['⌥ + ↖', 'keyAltDrag'],
+  ['Space + ↖', 'keySpaceDrag'],
+  ['⌘ Scroll / Pinch', 'keyZoom'],
+  ['← ↑ → ↓', 'keyArrows'],
+  ['L', 'keyLast'],
+  ['Esc', 'keyEsc'],
 ]
 
 /** A sheet with all shortcuts. Opened from Help or with ⌘/. */
@@ -33,7 +35,7 @@ export function ShortcutsSheet(): React.JSX.Element {
           ))}
           {CANVAS_KEYS.map(([k, v]) => (
             <div key={k} className="shortcut">
-              <span>{v}</span>
+              <span>{t(v)}</span>
               <kbd>{k}</kbd>
             </div>
           ))}

@@ -19,6 +19,9 @@ const view = (detail: string): void => {
 export function runCommand(id: CommandId | string, arg?: unknown): void {
   const st = useStore.getState()
   const d = activeDoc()
+  // Context menu items carry an argument after a colon.
+  if (id.startsWith('openPath:')) return run(openPath(id.slice(9)))
+  if (id.startsWith('help:')) return st.set({ helpFor: id.slice(5) })
   switch (id) {
     case 'new': return run(newDoc())
     case 'open': return run(openDialog())

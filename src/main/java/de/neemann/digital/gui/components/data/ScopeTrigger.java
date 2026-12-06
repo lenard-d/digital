@@ -126,7 +126,7 @@ public class ScopeTrigger extends Node implements Element {
         signals = model.getSignalsCopy();
         signals.removeIf(signal -> !signal.isShowInGraph());
 
-        JFrame m = model.getWindowPosManager().getMainFrame();
+        JFrame m = model.getWindowPosManager() == null ? null : model.getWindowPosManager().getMainFrame();
         if (m instanceof Main) {
             List<String> ordering = ((Main) m).getCircuitComponent().getCircuit().getMeasurementOrdering();
             new OrderMerger<String, Signal>(ordering) {

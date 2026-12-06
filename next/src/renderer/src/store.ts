@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { ElementInfo, LibNode, SimFrame, Snapshot, TestResults, WireInfo } from './protocol'
+import type { ElementInfo, IoDevice, LibNode, SimFrame, Snapshot, TestResults, WireInfo } from './protocol'
 import type { View } from './canvas/geometry'
 import { appendValues, resetValues } from './panels/values'
 
@@ -27,6 +27,7 @@ export type SimState = {
   wires: WireInfo[]
   ek: string[]
   wk: string[]
+  io?: IoDevice[]
 }
 
 export type DocState = {
@@ -40,7 +41,7 @@ export type DocState = {
   library: LibNode | null
 }
 
-export type PanelTab = 'tests' | 'values'
+export type PanelTab = 'tests' | 'values' | 'io'
 
 export type Toast = { id: number; text: string; tone: 'info' | 'error'; action?: { label: string; run: () => void } }
 
@@ -142,6 +143,7 @@ export function applyFrame(f: SimFrame): void {
       wires,
       ek: f.ek ?? elements.map((e) => e.k),
       wk: f.wk ?? wires.map((w) => w.k),
+      io: f.io ?? prev?.io,
     },
   }))
 }

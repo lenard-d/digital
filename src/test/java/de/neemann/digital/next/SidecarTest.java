@@ -166,6 +166,32 @@ public class SidecarTest extends TestCase {
         call("sim.stop", p("docId", doc));
     }
 
+    public void testTerminalOutputReachesInterface() {
+        int doc = call("doc.new", p()).getInt("docId");
+        JSONObject s = call("doc.insertElement", p("docId", doc, "name", "Terminal", "x", 400, "y", 0));
+        JSONArray pins = s.getJSONArray("elements").getJSONObject(0).getJSONArray("pins");
+        // one input per terminal pin: D (7 bit), C, en
+        for (int i = 0; i < pins.length(); i++) {
+            JSONArray pin = pins.getJSONArray(i);
+            int x = pin.getInt(0) - 100;
+            int y = pin.getInt(1);
+            JSONObject attrs = p("Label", pin.getString(3));
+            if (i == 0)
+                attrs.put("Bits", 7);
+            call("doc.insertElement", p("docId", doc, "name", "In", "x", x, "y", y, "attrs", attrs));
+            call("doc.insertWires", p("docId", doc, "points", new JSONArray().put(new JSONArray().put(x).put(y)).put(new JSONArray().put(pin.getInt(0)).put(y))));
+        }
+        JSONObject f = call("sim.start", p("docId", doc));
+        assertTrue(f.toString(), f.has("io"));
+        call("sim.setValue", p("docId", doc, "element", 1, "value", "65"));
+        call("sim.setValue", p("docId", doc, "element", 3, "value", "1"));
+        call("sim.setValue", p("docId", doc, "element", 2, "value", "1"));
+        JSONObject f2 = call("sim.step", p("docId", doc));
+        String io = f2.getJSONArray("io").toString();
+        assertTrue(io, io.contains("\"text\":\"A\""));
+        call("sim.stop", p("docId", doc));
+    }
+
     private static File findAnyWithTests() throws Exception {
         File dir = new File(Resources.getRoot(), "dig/test");
         File[] files = dir.listFiles((d, n) -> n.endsWith(".dig"));

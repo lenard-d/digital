@@ -58,6 +58,7 @@ export function App(): React.JSX.Element {
     ;(async () => {
       const hello = await core<{ language: string }>('app.hello')
       setLanguage(hello.language)
+      document.documentElement.lang = hello.language
       useStore.setState({ language: hello.language })
       await dn.setLanguage(hello.language)
       for (const p of (await dn.pendingFiles()) as string[]) await openPath(p)
@@ -238,7 +239,7 @@ function StatusBar({ doc }: { doc: DocState }): React.JSX.Element {
   const sel = doc.selection.elements.length + doc.selection.wires.length
   return (
     <footer className="statusbar">
-      <span>{doc.sim ? (doc.sim.status ?? t('running')) : sel > 0 ? t('selectedN', sel) : (doc.snapshot.undoLabel ?? t('ready'))}</span>
+      <span>{doc.sim ? (doc.sim.status ?? t('running')) : sel === 1 ? t('selected1') : sel > 0 ? t('selectedN', sel) : (doc.snapshot.undoLabel ?? t('ready'))}</span>
       <span className="spacer" />
       <button type="button" className="zoom" title={t('fit')} onClick={() => runCommand('fit')}>
         {zoom}%
