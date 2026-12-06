@@ -1,0 +1,27 @@
+import { useStore, type DocState } from '../store'
+import { TestPanel } from './TestPanel'
+import { ValuesPanel } from './ValuesPanel'
+import { t } from '../../../shared/i18n'
+
+/** Panel below the canvas: test results and measured values. */
+export function BottomPanel({ doc }: { doc: DocState }): React.JSX.Element {
+  const tab = useStore((s) => s.panelTab)
+  const set = useStore((s) => s.set)
+  return (
+    <section className="bottom-panel">
+      <header role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'tests'} onClick={() => set({ panelTab: 'tests' })}>
+          {t('tests')}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'values'} onClick={() => set({ panelTab: 'values' })}>
+          {t('measurements')}
+        </button>
+        <span className="spacer" />
+        <button type="button" className="icon-button" aria-label={t('close')} onClick={() => set({ panelOpen: false })}>
+          ×
+        </button>
+      </header>
+      <div className="panel-body">{tab === 'tests' ? <TestPanel doc={doc} /> : <ValuesPanel doc={doc} />}</div>
+    </section>
+  )
+}

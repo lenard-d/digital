@@ -1,0 +1,7 @@
+node_modules
+out
+dist
+resources/runtime
+resources/sidecar
+test-results
+playwright-report

@@ -1,0 +1,132 @@
+/*
+ * Design tokens. Light and dark are separate palettes, not inversions.
+ * Surface ladder: window (vibrant sidebar material) < canvas < raised (sheets, popovers).
+ * --dig-* colors are used by the SVG fragments from the simulation core.
+ */
+:root {
+  color-scheme: light dark;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 15px;
+  --text-xl: 22px;
+  --text-2xl: 32px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --titlebar-h: 44px;
+  --statusbar-h: 26px;
+  --palette-w: 248px;
+  --inspector-w: 272px;
+
+  /* light */
+  --bg-window: #ecebea;
+  --bg-sidebar: rgba(238, 237, 235, 0.72);
+  --bg-canvas: #fbfbfa;
+  --bg-raised: #ffffff;
+  --bg-control: #ffffff;
+  --bg-hover: rgba(0, 0, 0, 0.05);
+  --bg-selected: rgba(10, 100, 230, 0.12);
+  --fg: #1d1d1f;
+  --fg-muted: #6e6e73;
+  --fg-faint: #98989d;
+  --border: rgba(0, 0, 0, 0.1);
+  --border-strong: rgba(0, 0, 0, 0.18);
+  --accent: #0a64e6;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(10, 100, 230, 0.14);
+  --live: #1f9d4b;
+  --live-soft: rgba(31, 157, 75, 0.12);
+  --danger: #d92d20;
+  --danger-soft: rgba(217, 45, 32, 0.1);
+  --ok: #1f9d4b;
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 28px rgba(0, 0, 0, 0.16);
+  --grid-dot: #c9c8c4;
+
+  --dig-background: #fbfbfa;
+  --dig-grid: #d8d8d4;
+  --dig-main: #1d1d1f;
+  --dig-disabled: #b9b9bd;
+  --dig-wire: #2348b8;
+  --dig-wire-high: #2fc755;
+  --dig-wire-low: #12692c;
+  --dig-wire-z: #8e8e93;
+  --dig-wire-value: #1b7a36;
+  --dig-wire-out: #c8211b;
+  --dig-pins: #8e8e93;
+  --dig-error: #e5261c;
+  --dig-passed: #1f9d4b;
+  --dig-testcase: rgba(47, 199, 85, 0.22);
+  --dig-async: rgba(229, 38, 28, 0.2);
+  --dig-highlight: #0a64e6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-window: #1d1d1f;
+    --bg-sidebar: rgba(34, 34, 36, 0.66);
+    --bg-canvas: #18181a;
+    --bg-raised: #2a2a2d;
+    --bg-control: #3a3a3d;
+    --bg-hover: rgba(255, 255, 255, 0.07);
+    --bg-selected: rgba(80, 150, 255, 0.2);
+    --fg: #ececee;
+    --fg-muted: #a1a1a6;
+    --fg-faint: #6e6e73;
+    --border: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --accent: #3f8cff;
+    --accent-fg: #ffffff;
+    --accent-soft: rgba(63, 140, 255, 0.2);
+    --live: #34c759;
+    --live-soft: rgba(52, 199, 89, 0.16);
+    --danger: #ff5a4f;
+    --danger-soft: rgba(255, 90, 79, 0.14);
+    --ok: #34c759;
+    --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.5);
+    --grid-dot: #3a3a3e;
+
+    --dig-background: #18181a;
+    --dig-grid: #333336;
+    --dig-main: #e3e3e6;
+    --dig-disabled: #4a4a4e;
+    --dig-wire: #6f9bff;
+    --dig-wire-high: #52e27a;
+    --dig-wire-low: #2b8a46;
+    --dig-wire-z: #8e8e93;
+    --dig-wire-value: #63d685;
+    --dig-wire-out: #ff6b5f;
+    --dig-pins: #8e8e93;
+    --dig-error: #ff5a4f;
+    --dig-passed: #34c759;
+    --dig-testcase: rgba(52, 199, 89, 0.22);
+    --dig-async: rgba(255, 90, 79, 0.22);
+    --dig-highlight: #3f8cff;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border: rgba(0, 0, 0, 0.35);
+    --fg-muted: #3a3a3c;
+    --dig-wire-low: #004d17;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

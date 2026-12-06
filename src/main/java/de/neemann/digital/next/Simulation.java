@@ -12,7 +12,10 @@ import de.neemann.digital.core.ModelEventType;
 import de.neemann.digital.core.ModelStateObserverTyped;
 import de.neemann.digital.core.NodeException;
 import de.neemann.digital.core.ObservableValue;
+import de.neemann.digital.core.Signal;
 import de.neemann.digital.core.SyncAccess;
+import de.neemann.digital.data.Value;
+import de.neemann.digital.gui.components.OrderMerger;
 import de.neemann.digital.core.element.Keys;
 import de.neemann.digital.core.io.In;
 import de.neemann.digital.core.io.InValue;
@@ -68,6 +71,9 @@ public final class Simulation implements StatusInterface {
     private boolean realTimeClockRunning;
     private boolean sentGeometry;
     private VisualElement dragged;
+    private final ArrayList<Signal> signals = new ArrayList<>();
+    private final ArrayList<String[]> pendingRows = new ArrayList<>();
+    private boolean sentSignals;
 
     /**
      * Registers the request handlers
@@ -175,6 +181,7 @@ public final class Simulation implements StatusInterface {
             }
         });
 
+        startRecording(c);
         model.init();
         if (micro) {
             synchronized (highlighted) {
@@ -185,6 +192,42 @@ public final class Simulation implements StatusInterface {
         }
         status = Lang.get("msg_N_nodes", model.size());
         executor.scheduleAtFixedRate(this::pump, FRAME_MS, FRAME_MS, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * Records the values of all named signals at every step, like Digital's measurement graph.
+     *
+     * @param c the circuit, used for the measurement ordering
+     */
+    private void startRecording(Circuit c) {
+        signals.addAll(model.getSignalsCopy());
+        signals.removeIf(sig -> !sig.isShowInGraph());
+        new OrderMerger<String, Signal>(c.getMeasurementOrdering()) {
+            @Override
+            public boolean equals(Signal a, String b) {
+                return a.getName().equals(b);
+            }
+        }.order(signals);
+        model.addObserver(new ModelStateObserverTyped() {
+            @Override
+            public void handleEvent(ModelEvent event) {
+                ModelEventType t = event.getType();
+                boolean record = micro ? t == ModelEventType.MICROSTEP : t == ModelEventType.STEP || t == ModelEventType.CHECKBURN;
+                if (record || t == ModelEventType.STARTED) {
+                    String[] row = new String[signals.size()];
+                    for (int i = 0; i < row.length; i++)
+                        row[i] = new Value(signals.get(i).getValue()).toString();
+                    synchronized (pendingRows) {
+                        pendingRows.add(row);
+                    }
+                }
+            }
+
+            @Override
+            public ModelEventType[] getEvents() {
+                return new ModelEventType[]{ModelEventType.STARTED, ModelEventType.STEP, ModelEventType.MICROSTEP, ModelEventType.CHECKBURN};
+            }
+        });
     }
 
     /**
@@ -240,6 +283,25 @@ public final class Simulation implements StatusInterface {
         f.put("clocks", model.getClocks().size());
         if (status != null)
             f.put("status", status);
+        if (!sentSignals) {
+            sentSignals = true;
+            JSONArray names = new JSONArray();
+            JSONArray bits = new JSONArray();
+            for (Signal sig : signals) {
+                names.put(sig.getName());
+                bits.put(sig.getValue().getBits());
+            }
+            f.put("signals", new JSONObject().put("names", names).put("bits", bits));
+        }
+        synchronized (pendingRows) {
+            if (!pendingRows.isEmpty()) {
+                JSONArray rows = new JSONArray();
+                for (String[] row : pendingRows)
+                    rows.put(new JSONArray(row));
+                pendingRows.clear();
+                f.put("rows", rows);
+            }
+        }
         return f;
     }
 

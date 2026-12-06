@@ -79,6 +79,26 @@ public final class DocumentSession {
     }
 
     /**
+     * Creates a document from a circuit that has no file yet, for example a synthesized circuit
+     *
+     * @param id      the document id
+     * @param circuit the circuit
+     * @param folder  folder used to find custom components, may be null
+     * @throws IOException IOException
+     */
+    public DocumentSession(int id, Circuit circuit, File folder) throws IOException {
+        this.id = id;
+        library = new ElementLibrary(Settings.getInstance().get(Keys.SETTINGS_JAR_PATH));
+        shapeFactory = new ShapeFactory(library, Settings.getInstance().get(Keys.SETTINGS_IEEE_SHAPES));
+        if (folder != null)
+            library.setRootFilePath(folder);
+        for (VisualElement ve : circuit.getElements())
+            ve.setShapeFactory(shapeFactory);
+        file = null;
+        undo = new UndoManager<>(circuit);
+    }
+
+    /**
      * @return the document id
      */
     public int getId() {
@@ -121,10 +141,14 @@ public final class DocumentSession {
     }
 
     /**
-     * @return true if the document has unsaved changes
+     * @return true if the document has unsaved changes. A circuit that was never saved
+     * counts as modified as soon as it has content, so closing it asks to save.
      */
     public boolean isModified() {
-        return undo.isModified();
+        if (undo.isModified())
+            return true;
+        Circuit c = getCircuit();
+        return file == null && (!c.getElements().isEmpty() || !c.getWires().isEmpty());
     }
 
     /**

@@ -9,10 +9,12 @@ import de.neemann.digital.core.SyncAccess;
 import de.neemann.digital.core.element.ElementAttributes;
 import de.neemann.digital.core.element.ElementTypeDescription;
 import de.neemann.digital.core.element.Keys;
+import de.neemann.digital.draw.elements.Circuit;
 import de.neemann.digital.draw.elements.Movable;
 import de.neemann.digital.draw.elements.VisualElement;
 import de.neemann.digital.draw.elements.Wire;
 import de.neemann.digital.draw.graphics.Vector;
+import de.neemann.digital.draw.library.ElementLibrary;
 import de.neemann.digital.gui.Settings;
 import de.neemann.digital.lang.Lang;
 import org.json.JSONArray;
@@ -49,6 +51,7 @@ public final class Sidecar {
     private final HashMap<Integer, SnapshotRenderer> renderers = new HashMap<>();
     private final HashMap<Integer, Simulation> simulations = new HashMap<>();
     private int nextDocId = 1;
+    private DocumentSession defaultDoc;
 
     /**
      * Starts the sidecar
@@ -264,7 +267,9 @@ public final class Sidecar {
             return snapshot(d);
         });
         handlers.put("lib.tree", p -> {
-            DocumentSession d = doc(p);
+            DocumentSession d = docs.get(p.optInt(DOC_ID, -1));
+            if (d == null)
+                d = defaultDoc();
             return LibraryCatalog.tree(d.getLibrary(), d.getShapeFactory());
         });
         handlers.put("lib.preview", p -> {
@@ -278,6 +283,7 @@ public final class Sidecar {
         });
 
         Simulation.register(this, handlers);
+        Features.register(this, handlers);
     }
 
     private JSONObject renderItems(List<Movable> items) {
@@ -292,6 +298,42 @@ public final class Sidecar {
             }
         }
         return new JSONObject().put("elements", els).put("wires", wires);
+    }
+
+    /**
+     * Adds a document for a circuit that was created in memory
+     *
+     * @param circuit the circuit
+     * @param folder  folder for custom components, may be null
+     * @return the snapshot
+     * @throws IOException IOException
+     */
+    JSONObject addDocument(Circuit circuit, File folder) throws IOException {
+        int id = nextDocId++;
+        DocumentSession d = new DocumentSession(id, circuit, folder);
+        docs.put(id, d);
+        renderers.put(id, new SnapshotRenderer());
+        return snapshot(d);
+    }
+
+    private DocumentSession defaultDoc() throws IOException {
+        if (defaultDoc == null)
+            defaultDoc = new DocumentSession(0, null);
+        return defaultDoc;
+    }
+
+    /**
+     * Returns the library of the given document, or a default library
+     *
+     * @param p the request parameters
+     * @return the library
+     * @throws IOException IOException
+     */
+    ElementLibrary library(JSONObject p) throws IOException {
+        DocumentSession d = docs.get(p.optInt(DOC_ID, -1));
+        if (d == null)
+            d = defaultDoc();
+        return d.getLibrary();
     }
 
     private JSONObject openDoc(File file) throws IOException {

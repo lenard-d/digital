@@ -32,7 +32,17 @@ public class MatchedValue extends Value {
     /**
      * @return true if test is passed
      */
-    boolean isPassed() {
+    /**
+     * @return the expected value
+     */
+    public Value getExpected() {
+        return expected;
+    }
+
+    /**
+     * @return true if the found value matches the expected value
+     */
+    public boolean isPassed() {
         return isEqualTo(expected, mask);
     }
 

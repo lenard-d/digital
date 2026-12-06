@@ -1,0 +1,237 @@
+import { useEffect, useState } from 'react'
+import { useActiveDoc, useStore, applyFrame, toast, type DocState } from './store'
+import { Canvas } from './canvas/Canvas'
+import { Palette } from './palette/Palette'
+import { Inspector } from './inspector/Inspector'
+import { closeAll, docTitle, closeDoc, run, showSimError, openPath } from './actions'
+import { installShortcuts, runCommand } from './commands'
+import { dn, core } from './api'
+import type { SimError, SimFrame } from './protocol'
+import { Welcome } from './shell/Welcome'
+import { BottomPanel } from './panels/BottomPanel'
+import { CommandPalette } from './shell/CommandPalette'
+import { AnalysisView } from './analysis/AnalysisView'
+import { ShortcutsSheet } from './shell/ShortcutsSheet'
+import { ComponentHelp } from './shell/ComponentHelp'
+import { useMenuSync } from './shell/menuSync'
+import { setLanguage, t } from '../../shared/i18n'
+
+export function App(): React.JSX.Element {
+  const doc = useActiveDoc()
+  const docs = useStore((s) => s.docs)
+  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, helpFor, toasts } = useStore()
+  const [ready, setReady] = useState(false)
+  const [dropping, setDropping] = useState(false)
+  useMenuSync()
+
+  useEffect(() => {
+    const offs = [
+      dn.onMenuCommand((id, arg) => runCommand(id, arg)),
+      dn.onSidecarEvent((name, params) => {
+        if (name === 'sim.frame') applyFrame(params as SimFrame)
+        else if (name === 'sim.error') {
+          const e = params as SimError
+          if (e.docId !== undefined) showSimError(e.docId, e)
+        } else if (name === 'sidecar.exit') {
+          toast(t('coreStopped'), 'error')
+          for (const d of useStore.getState().docs) useStore.getState().setDoc(d.id, () => ({ sim: null }))
+        }
+      }),
+      dn.onCloseRequest(() => {
+        run(
+          (async () => {
+            if (await closeAll()) await dn.closeOk()
+          })(),
+        )
+      }),
+      installShortcuts(),
+    ]
+    ;(async () => {
+      const hello = await core<{ language: string }>('app.hello')
+      setLanguage(hello.language)
+      useStore.setState({ language: hello.language })
+      await dn.setLanguage(hello.language)
+      for (const p of (await dn.pendingFiles()) as string[]) await openPath(p)
+      setReady(true)
+    })().catch((e) => {
+      toast(String(e?.message ?? e), 'error')
+      setReady(true)
+    })
+    return () => offs.forEach((off) => off())
+  }, [])
+
+  // Files dropped onto the window open in new tabs.
+  const onDrop = (e: React.DragEvent): void => {
+    e.preventDefault()
+    setDropping(false)
+    for (const f of Array.from(e.dataTransfer.files)) {
+      const path = dn.pathForFile(f)
+      if (path.toLowerCase().endsWith('.dig')) run(openPath(path))
+    }
+  }
+
+  const layout = ['app', presentation ? 'presentation' : '', doc?.sim ? 'simulating' : ''].join(' ')
+
+  return (
+    <div
+      className={layout}
+      data-ready={ready}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault()
+          setDropping(true)
+        }
+      }}
+      onDragLeave={() => setDropping(false)}
+      onDrop={onDrop}
+    >
+      <TitleBar docs={docs} doc={doc} />
+      <div className="workspace">
+        {doc && paletteOpen && !presentation && <Palette doc={doc} />}
+        <main className="center">
+          {doc ? (
+            <>
+              <SimBar doc={doc} />
+              <Canvas key={doc.id} doc={doc} />
+              {panelOpen && <BottomPanel doc={doc} />}
+            </>
+          ) : (
+            ready && <Welcome />
+          )}
+        </main>
+        {doc && inspectorOpen && !presentation && <Inspector doc={doc} />}
+      </div>
+      {doc && <StatusBar doc={doc} />}
+      {commandOpen && <CommandPalette />}
+      {analysisOpen && doc && <AnalysisView doc={doc} />}
+      {shortcutsOpen && <ShortcutsSheet />}
+      {helpFor !== null && <ComponentHelp name={helpFor} />}
+      {dropping && <div className="drop-overlay">{t('dropToOpen')}</div>}
+      <div className="toasts" role="status" aria-live="polite">
+        {toasts.map((x) => (
+          <div key={x.id} className={`toast ${x.tone}`}>
+            {x.text}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function TitleBar({ docs, doc }: { docs: DocState[]; doc: DocState | undefined }): React.JSX.Element {
+  const set = useStore((s) => s.set)
+  return (
+    <header className="titlebar">
+      <nav className="tabs" role="tablist">
+        {docs.map((d) => (
+          <div
+            key={d.id}
+            role="tab"
+            aria-selected={d.id === doc?.id}
+            className={['tab', d.id === doc?.id ? 'active' : '', d.snapshot.modified ? 'modified' : ''].join(' ')}
+            title={d.snapshot.file ?? docTitle(d)}
+            onPointerDown={(e) => {
+              if (e.button === 0) set({ activeId: d.id })
+              if (e.button === 1) run(closeDoc(d))
+            }}
+          >
+            {d.sim && <span className="tab-sim" aria-label={t('running')} />}
+            <span className="tab-title">{docTitle(d)}</span>
+            <button
+              type="button"
+              className="tab-close"
+              aria-label={t('closeTab')}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => run(closeDoc(d))}
+            >
+              <span className="dot" aria-hidden />
+              <span className="x" aria-hidden>×</span>
+            </button>
+          </div>
+        ))}
+        <button type="button" className="tab-new" aria-label={t('new')} title={t('new')} onClick={() => runCommand('new')}>
+          +
+        </button>
+      </nav>
+      {doc && <Toolbar doc={doc} />}
+    </header>
+  )
+}
+
+function Toolbar({ doc }: { doc: DocState }): React.JSX.Element {
+  const sim = doc.sim
+  return (
+    <div className="toolbar">
+      <button type="button" className="tool" onClick={() => runCommand('runTests')} disabled={!!sim} title={`${t('runTests')} (⌘T)`}>
+        {t('test')}
+      </button>
+      <button type="button" className="tool" onClick={() => runCommand('truthTable')} disabled={!!sim} title={`${t('truthTable')} (⇧⌘A)`}>
+        {t('analyse')}
+      </button>
+      {sim ? (
+        <button type="button" className="tool primary stop" onClick={() => runCommand('simStop')} title={`${t('simStop')} (Space)`}>
+          <span className="glyph-stop" aria-hidden />
+          {t('stop')}
+        </button>
+      ) : (
+        <button type="button" className="tool primary" onClick={() => runCommand('simStart')} title={`${t('simStart')} (Space)`}>
+          <span className="glyph-play" aria-hidden />
+          {t('start')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Shown only while the simulation runs: state and step controls, next to the canvas. */
+function SimBar({ doc }: { doc: DocState }): React.JSX.Element | null {
+  const sim = doc.sim
+  const err = doc.error
+  if (err)
+    return (
+      <div className="simbar error" role="alert">
+        <strong>{t('simError')}</strong>
+        <span className="msg">{err.message}</span>
+        <button type="button" onClick={() => useStore.getState().setDoc(doc.id, () => ({ error: null }))}>
+          {t('close')}
+        </button>
+      </div>
+    )
+  if (!sim) return null
+  return (
+    <div className="simbar">
+      <span className="live-dot" aria-hidden />
+      <strong>{sim.micro ? t('runningMicro') : t('running')}</strong>
+      <span className="msg">{t('editLocked')}</span>
+      {sim.micro && (
+        <button type="button" onClick={() => runCommand('simStep')} disabled={!sim.canStep} title="V">
+          {t('step')}
+        </button>
+      )}
+      {sim.canRunToBreak && (
+        <button type="button" onClick={() => runCommand('simRunToBreak')} title="B">
+          {t('simRunToBreak')}
+        </button>
+      )}
+      {sim.clocks === 1 && !sim.realTime && (
+        <button type="button" onClick={() => runCommand('simClock')} title="C">
+          {t('simClock')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function StatusBar({ doc }: { doc: DocState }): React.JSX.Element {
+  const zoom = Math.round((doc.view?.scale ?? 1) * 100)
+  const sel = doc.selection.elements.length + doc.selection.wires.length
+  return (
+    <footer className="statusbar">
+      <span>{doc.sim ? (doc.sim.status ?? t('running')) : sel > 0 ? t('selectedN', sel) : (doc.snapshot.undoLabel ?? t('ready'))}</span>
+      <span className="spacer" />
+      <button type="button" className="zoom" title={t('fit')} onClick={() => runCommand('fit')}>
+        {zoom}%
+      </button>
+    </footer>
+  )
+}
