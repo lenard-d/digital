@@ -28,8 +28,8 @@ async function place(win: Page, query: string, x: number, y: number): Promise<vo
 test('dragging a part moves it, also when zoomed out', async () => {
   const { app, win } = await launch()
   await command(app, 'new')
-  await place(win, 'Und', 400, 300)
-  await place(win, 'Oder', 400, 450)
+  await place(win, 'And', 400, 300)
+  await place(win, 'Or', 400, 450)
   for (let i = 0; i < 4; i++) await command(app, 'zoomOut')
   expect((await doc(win)).view.scale).toBeLessThan(0.5)
   const before = (await doc(win)).snapshot.elements[0]
@@ -47,9 +47,9 @@ test('dragging a part moves it, also when zoomed out', async () => {
   expect((await doc(win)).selection.elements.sort()).toEqual([0, 1])
 
   // ⌘Z undoes the move
-  await win.keyboard.press('Meta+z')
+  await win.keyboard.press('ControlOrMeta+z')
   await expect.poll(async () => (await doc(win)).snapshot.elements[0].x).toBe(before.x)
-  await win.keyboard.press('Meta+Shift+z')
+  await win.keyboard.press('ControlOrMeta+Shift+z')
   await expect.poll(async () => (await doc(win)).snapshot.elements[0].x).toBe(after.snapshot.elements[0].x)
   await quit(app)
 })
@@ -57,8 +57,8 @@ test('dragging a part moves it, also when zoomed out', async () => {
 test('a wire around a corner connects both ends', async () => {
   const { app, win } = await launch()
   await command(app, 'new')
-  await place(win, 'Eingang', 200, 200)
-  await place(win, 'Ausgang', 520, 360)
+  await place(win, 'In', 200, 200)
+  await place(win, 'Out', 520, 360)
   await drag(win, await pin(win, 0, 0), await pin(win, 1, 0))
   await expect.poll(async () => (await doc(win)).snapshot.wires.length).toBe(2)
   await command(app, 'simStart')
@@ -97,11 +97,11 @@ test('truth table: type outputs, see the expression, create the circuit', async 
 test('wires: drag from a wire makes a branch; small parts move', async () => {
   const { app, win } = await launch()
   await command(app, 'new')
-  await place(win, 'Eingang', 200, 200)
-  await place(win, 'Ausgang', 600, 200)
+  await place(win, 'In', 200, 200)
+  await place(win, 'Out', 600, 200)
   await drag(win, await pin(win, 0, 0), await pin(win, 1, 0))
   await expect.poll(async () => (await doc(win)).snapshot.wires.length).toBe(1)
-  await place(win, 'Ausgang', 600, 360)
+  await place(win, 'Out', 600, 360)
   // press in the middle of the wire and drag down to the new output's pin
   const a = await pin(win, 0, 0)
   const b = await pin(win, 1, 0)
@@ -115,7 +115,7 @@ test('wires: drag from a wire makes a branch; small parts move', async () => {
   await command(app, 'simStop')
 
   // a constant is small; dragging its body moves it
-  await place(win, 'Konstante', 300, 500)
+  await place(win, 'Const', 300, 500)
   const ci = await elementIndex(win, 'Const')
   const before = (await doc(win)).snapshot.elements[ci].x
   const c = await center(win, ci)
@@ -132,11 +132,11 @@ test('keyboard: ⌘A selects text in the search field, Tab moves between propert
   const search = win.locator('#dn-palette-search')
   await search.fill('abc')
   await search.focus()
-  await win.keyboard.press('Meta+a')
+  await win.keyboard.press('ControlOrMeta+a')
   await win.keyboard.type('x')
   await expect(search).toHaveValue('x')
   await search.fill('')
-  await place(win, 'Und', 400, 300)
+  await place(win, 'And', 400, 300)
   const inputs = win.locator('.inspector input:not([type="checkbox"])')
   await inputs.first().focus()
   await win.keyboard.press('Tab')

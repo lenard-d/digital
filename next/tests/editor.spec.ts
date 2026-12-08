@@ -17,10 +17,10 @@ test('build an AND circuit, simulate it and undo', async () => {
     await win.mouse.click(box.x + x, box.y + y)
     await expect(win.locator('.ghost')).toHaveCount(0)
   }
-  await place('Eingang', 200, 200)
-  await place('Eingang', 200, 320)
-  await place('Und', 420, 260)
-  await place('Ausgang', 650, 260)
+  await place('In', 200, 200)
+  await place('In', 200, 320)
+  await place('And', 420, 260)
+  await place('Out', 650, 260)
   await expect(win.locator('.elements > g')).toHaveCount(4)
   await expect(win.locator('.empty-state')).toHaveCount(0)
 
