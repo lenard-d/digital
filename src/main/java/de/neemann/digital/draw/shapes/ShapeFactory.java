@@ -284,7 +284,6 @@ public final class ShapeFactory {
          * @return the shape
          * @throws NodeException NodeException
          * @throws PinException  PinException
-     * @throws ElementNotFoundException ElementNotFoundException
          */
         Shape create(ElementAttributes attributes, PinDescriptions inputs, PinDescriptions outputs) throws NodeException, PinException;
     }
