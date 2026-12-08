@@ -71,6 +71,7 @@ public class ScopeTrigger extends Node implements Element {
     private GraphDialog graphDialog;
     private boolean wasTrigger;
     private ScopeModelStateObserver scopeModelStateObserver;
+    private Runnable displayListener;
 
     /**
      * Creates a new instance
@@ -126,7 +127,7 @@ public class ScopeTrigger extends Node implements Element {
         signals = model.getSignalsCopy();
         signals.removeIf(signal -> !signal.isShowInGraph());
 
-        JFrame m = model.getWindowPosManager().getMainFrame();
+        JFrame m = model.getWindowPosManager() == null ? null : model.getWindowPosManager().getMainFrame();
         if (m instanceof Main) {
             List<String> ordering = ((Main) m).getCircuitComponent().getCircuit().getMeasurementOrdering();
             new OrderMerger<String, Signal>(ordering) {
@@ -140,6 +141,30 @@ public class ScopeTrigger extends Node implements Element {
         ArrayList<String> names = new ArrayList<>(signals.size());
         for (Signal signal : signals) names.add(signal.getName());
         return new ValueTable(names).setMaxSize(maxSize);
+    }
+
+    /**
+     * Sets a listener that is called instead of opening a window when a sample is recorded.
+     * Used by Digital Next, which shows the samples in its own panel.
+     *
+     * @param displayListener the listener, null to use the window
+     */
+    public void setDisplayListener(Runnable displayListener) {
+        this.displayListener = displayListener;
+    }
+
+    /**
+     * @return the recorded samples, null before the first trigger
+     */
+    public ValueTable getLogData() {
+        return logData;
+    }
+
+    /**
+     * @return the label
+     */
+    public String getLabel() {
+        return label;
     }
 
     private final AtomicBoolean openPending = new AtomicBoolean();
@@ -158,6 +183,10 @@ public class ScopeTrigger extends Node implements Element {
 
                 logData.add(new TestRow(sample));
                 wasTrigger = false;
+                if (displayListener != null) {
+                    displayListener.run();
+                    return;
+                }
 
                 if (graphDialog == null || !graphDialog.isVisible()) {
                     if (openPending.compareAndSet(false, true)) {

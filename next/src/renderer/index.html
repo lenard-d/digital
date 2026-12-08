@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" />
+    <title>Digital Next</title>
+    <style>
+      /* First paint matches the app shell, so nothing jumps when the app loads. */
+      html, body { margin: 0; height: 100%; background: transparent; }
+      @media (prefers-color-scheme: dark) { html { color-scheme: dark; } }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>

@@ -272,7 +272,11 @@ public class KarnaughMap implements Iterable<KarnaughMap.Cover> {
             cover.incCellCount();
         }
 
-        private boolean contains(Cover cover) {
+        /**
+         * @param cover the cover
+         * @return true if this cell is part of the given cover
+         */
+        public boolean contains(Cover cover) {
             return covers.contains(cover);
         }
 

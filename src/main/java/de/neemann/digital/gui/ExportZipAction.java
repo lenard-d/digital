@@ -59,22 +59,33 @@ public class ExportZipAction extends ToolTipAction {
         JFileChooser fc = new JFileChooser(main.getBaseFileName());
         fc.setFileFilter(new FileNameExtensionFilter("ZIP", "zip"));
         new SaveAsHelper(main, fc, "zip").checkOverwrite(file -> {
-            try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(file)))) {
-                Circuit circuit = main.getCircuitComponent().getCircuit();
-                lib = main.getCircuitComponent().getLibrary();
-                origin = circuit.getOrigin();
-                elementSet = new HashSet<>();
-                addedFiles = new HashSet<>();
-                addCircuitFile(zip, origin, circuit);
-
-                addFilesInAttributes(zip, circuit.getAttributes());
-
-                if (origin != null)
-                    addToZip(zip, "MANIFEST.TXT", "Main-Circuit: " + origin.getName() + "\n");
-            } catch (ElementNotFoundException e1) {
-                throw new IOException(Lang.get("err_errorExportingZip"), e1);
-            }
+            export(file, main.getCircuitComponent().getCircuit(), main.getCircuitComponent().getLibrary());
         });
+    }
+
+    /**
+     * Writes the circuit, all its subcircuits and all referenced files into a zip file
+     *
+     * @param file    the zip file
+     * @param circuit the circuit
+     * @param library the library used to find the subcircuits
+     * @throws IOException IOException
+     */
+    public void export(File file, Circuit circuit, ElementLibrary library) throws IOException {
+        try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(file)))) {
+            lib = library;
+            origin = circuit.getOrigin();
+            elementSet = new HashSet<>();
+            addedFiles = new HashSet<>();
+            addCircuitFile(zip, origin, circuit);
+
+            addFilesInAttributes(zip, circuit.getAttributes());
+
+            if (origin != null)
+                addToZip(zip, "MANIFEST.TXT", "Main-Circuit: " + origin.getName() + "\n");
+        } catch (ElementNotFoundException e1) {
+            throw new IOException(Lang.get("err_errorExportingZip"), e1);
+        }
     }
 
     private void addCircuitFile(ZipOutputStream zip, File file, Circuit circuit) throws ElementNotFoundException, IOException {

@@ -1,0 +1,45 @@
+{
+  "name": "digital-next",
+  "productName": "Digital Next",
+  "version": "0.1.0",
+  "description": "A modern desktop interface for the Digital logic simulator by Helmut Neemann",
+  "license": "GPL-3.0-only",
+  "author": "Digital Next contributors (based on Digital by Helmut Neemann)",
+  "homepage": "https://github.com/hneemann/Digital",
+  "private": true,
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "electron-vite preview",
+    "sidecar": "node scripts/build-sidecar.mjs",
+    "runtime": "node scripts/build-runtime.mjs",
+    "dist:mac": "pnpm build && electron-builder --mac --arm64",
+    "dist:linux": "pnpm build && electron-builder --linux --x64",
+    "test": "vitest run",
+    "test:e2e": "node scripts/background-electron.mjs && electron-vite build && playwright test",
+    "dist:win": "pnpm build && electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "desktopName": "digital-next.desktop",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lenard-d/digital.git"
+  }
+}

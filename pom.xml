@@ -107,6 +107,11 @@
                         <exclude>**/TestInGUI.java</exclude>
                     </excludes>
                     <systemProperties>
+                        <!-- keeps the test JVM in the background on macOS: no Dock icon, no focus change -->
+                        <property>
+                            <name>apple.awt.UIElement</name>
+                            <value>true</value>
+                        </property>
                         <property>
                             <name>testdata</name>
                             <value>${basedir}/src/test/resources</value>

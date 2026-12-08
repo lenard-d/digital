@@ -1,0 +1,330 @@
+1/74xx/74xx_xor.dig: XOR: passed
+1/74xx/CrazySmallCPU.dig: 0002 0003 0005 0008 0013 0021 0034 0055 0089 0144 0233 0377 0610 0987 1597 2584 4181 6765unnamed: passed
+1/74xx/counter.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/74xx/decimalCounter.dig: unnamed: passed
+1/74xx/hexCounter.dig: unnamed: passed
+1/74xx/trafic.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/74xx/traficDiode.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/74xx/traficDiodeInv.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/74xx/traficInv.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/cmos/CAS_RAS.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/cmos/and.dig: trans: passed simple: passed
+1/cmos/d-tg-ff.dig: unnamed: passed
+1/cmos/d-tg-ff2.dig: unnamed: passed
+1/cmos/dec.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/cmos/eprom.dig: unnamed: passed
+1/cmos/inverter.dig: unnamed: passed
+1/cmos/nand.dig: trans: passed simple: passed
+1/cmos/nand3.dig: trans: passed simple: passed
+1/cmos/nor.dig: trans: passed simple: passed
+1/cmos/nor3.dig: trans: passed simple: passed
+1/cmos/openDrainBus.dig: unnamed: passed
+1/cmos/or.dig: trans: passed simple: passed
+1/cmos/prom.dig: unnamed: passed
+1/cmos/rom.dig: unnamed: passed
+1/cmos/sram.dig: unnamed: passed
+1/cmos/sram_simple.dig: unnamed: passed
+1/cmos/tristateOut.dig: unnamed: passed
+1/cmos/xor.dig: trans: passed simple: passed
+1/combinatorial/Adder8bit.dig: unnamed: passed
+1/combinatorial/Bus.dig: unnamed: passed
+1/combinatorial/Comp.dig: unnamed: passed
+1/combinatorial/Comp7485.dig: unnamed: passed
+1/combinatorial/Comp7485Parall.dig: unnamed: passed
+1/combinatorial/CompEN.dig: unnamed: passed
+1/combinatorial/CompRC.dig: unnamed: passed
+1/combinatorial/Dadda-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/combinatorial/DaddaMultiplier.dig: unnamed: passed
+1/combinatorial/DemuxCas.dig: unnamed: passed
+1/combinatorial/FullAddSub_RC.dig: unnamed: passed
+1/combinatorial/FullAdder.dig: unnamed: passed
+1/combinatorial/FullAdderCLA.dig: unnamed: passed
+1/combinatorial/FullAdderNaive.dig: unnamed: passed
+1/combinatorial/FullAdderRC.dig: unnamed: passed
+1/combinatorial/FullAdderRCSig.dig: unnamed: passed
+1/combinatorial/FullAdderRC_CLA.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/combinatorial/FullSub.dig: unnamed: passed
+1/combinatorial/FullSub2.dig: unnamed: passed
+1/combinatorial/FullSubNaive.dig: unnamed: passed
+1/combinatorial/FullSubRC.dig: unnamed: passed
+1/combinatorial/HalfAdder.dig: unnamed: passed
+1/combinatorial/HalfSub.dig: unnamed: passed
+1/combinatorial/LUT.dig: unnamed: passed
+1/combinatorial/Multiply.dig: unnamed: passed
+1/combinatorial/Multiply16Bit.dig: unnamed: passed
+1/combinatorial/Multiply8Bit.dig: unnamed: passed
+1/combinatorial/Multiply8BitTable.dig: unnamed: passed
+1/combinatorial/MultiplyTest.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/combinatorial/Xor1.dig: unnamed: passed
+1/combinatorial/Xor2.dig: unnamed: passed
+1/combinatorial/Xor3.dig: unnamed: passed
+1/combinatorial/demux.dig: unnamed: passed
+1/combinatorial/mux.dig: unnamed: passed
+1/generic/barrelShifter/TestBarrelShifter.dig: 32 bit, left: passed 8 bit, left: passed 8 bit, right: passed 16 bit, right arith: passed 64 bit, left: passed
+1/generic/barrelShifter/TestBarrelShifter2.dig: 32 bit, left: passed 8 bit, left: passed 8 bit, right: passed 16 bit, right arith: passed 64 bit, left: passed
+1/generic/barrelShifter/barrelShifter.dig: 4 bits, left: passed 4 bits, right: passed 4 bits, arith: passed
+1/generic/barrelShifter/barrelShifter2.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/barrelShifter/shift-fixed-arith-right-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/barrelShifter/shift-fixed-left-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/barrelShifter/shift-fixed-right-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/barrelShifter/shift-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/gray/GrayCounter.dig: 3 bits: passed 4 bits: passed 5 bits: passed
+1/generic/gray/GrayFinal-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/gray/GrayNode-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/gray/TestGray.dig: G_5: passed G_6: passed G_4: passed G_3: passed
+1/generic/modify/Conway/GenericConway.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/modify/Conway/discrete.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/modify/Conway/genCell.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/modify/Conway/lut.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/modify/genAllBitsSet.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/modify/genAllBitsSetTest.dig: unnamed: passed
+1/generic/modify/genAnd.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/modify/genAndTest.dig: unnamed: passed
+1/generic/modify/genReg.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/generic/modify/genRegTest.dig: unnamed: passed
+1/graphicRam/col1.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/graphicRam/col2.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/graphicRam/col3.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/graphicRam/mandelbrot/calc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/graphicRam/mandelbrot/coorGen.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/graphicRam/mandelbrot/iterate.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/graphicRam/mandelbrot/mandelbrot.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/graphicRam/mandelbrot/mulFixed.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/graphicRam/mandelbrot/offset.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/hazard/Hazard.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/hazard/HazardA.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/hazard/HazardB.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/hazard/Oscillation.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/hdl/BASYS3_lightchase.dig: unnamed: passed
+1/hdl/TinyFPGA_BX_SOS.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/arithmetic/74147.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/74148.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/74181.dig: A (A0000): passed A OR B (A0001): passed A OR !B (A0010): passed "minus 1" (A0011): passed A plus (A AND !B) (A0100): passed (A OR B) plus (A AND !B) (A0101): passed A minus B minus 1 (A0110): passed (A AND !B) minus 1 (A0111): passed A plus (A AND B) (A1000): passed A plus B (A1001): passed (A OR !B) plus (A AND B) (A1010): passed (A AND B) minus 1 (A1011): passed A plus A (A1100): passed (A OR B) plus A (A1101): passed (A OR !B) plus A (A1110): passed A minus 1 (A1111): passed !A (L0000): passed !A AND !B (L0001): passed !A AND B (L0010): passed "logic 0" (L0011): passed !(A AND B) (L0100): passed !B (L0101): passed A XOR B (L0110): passed A AND !B (L0111): passed !A OR B (L1000): passed !(A XOR B) (L1001): passed B (L1010): passed A AND B (L1011): passed "logic 1" (L1100): passed A OR !B (L1101): passed A OR B (L1110): passed A (L1111): passed
+1/lib/DIL Chips/74xx/arithmetic/74182.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/74198.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/74280.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/74283.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/74381.dig: Fairchild: passed
+1/lib/DIL Chips/74xx/arithmetic/74382.dig: Fairchild: passed Add: passed Sub: passed Sub Signed: passed
+1/lib/DIL Chips/74xx/arithmetic/74682.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/74688.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/7480.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/7482.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/7483.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/7483Real.dig: unnamed: passed
+1/lib/DIL Chips/74xx/arithmetic/7485.dig: unnamed: passed
+1/lib/DIL Chips/74xx/basic/7400.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7401.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7402.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7403.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7404.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7405.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7408.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7409.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7410.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7411.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7412.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7413.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/74133.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7414.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7415.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7420.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7421.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7425.dig: unnamed: passed
+1/lib/DIL Chips/74xx/basic/74260.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/74266.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7427.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7428.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7430.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7432.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7434.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7440.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/744002.dig: unnamed: passed
+1/lib/DIL Chips/74xx/basic/744075.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7451.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7454.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7455.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7458.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/747266.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/74804.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/74805.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/74808.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/74832.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/basic/7486.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/counter/74160.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/counter/74161.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/counter/74162.dig: unnamed: passed
+1/lib/DIL Chips/74xx/counter/74162Real.dig: unnamed: passed
+1/lib/DIL Chips/74xx/counter/74163.dig: unnamed: passed
+1/lib/DIL Chips/74xx/counter/74190.dig: Count: passed Carry: passed
+1/lib/DIL Chips/74xx/counter/74191.dig: Count: passed Carry: passed
+1/lib/DIL Chips/74xx/counter/74193.dig: Count: passed
+1/lib/DIL Chips/74xx/counter/744017.dig: Funktionstest: passed
+1/lib/DIL Chips/74xx/counter/74590.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/counter/74779-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/counter/74779.dig: unnamed: Fehler beim Import der Schaltung 74779-inc.dig. Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/counter/7490.dig: basic count: passed 8421BCD-decimal: passed 5421BCD-decimal: passed novenary: passed senary: passed
+1/lib/DIL Chips/74xx/counter/7493.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/display/74247.dig: unnamed: passed
+1/lib/DIL Chips/74xx/display/74248.dig: unnamed: passed
+1/lib/DIL Chips/74xx/display/7447.dig: unnamed: passed
+1/lib/DIL Chips/74xx/display/7448.dig: unnamed: passed
+1/lib/DIL Chips/74xx/driver/7406.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/driver/7407.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/driver/74125.dig: unnamed: passed
+1/lib/DIL Chips/74xx/driver/74126.dig: unnamed: passed
+1/lib/DIL Chips/74xx/driver/7416.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/driver/7417.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/driver/74244.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/driver/74245.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/driver/74540.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/driver/74541.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/flipflops/74107.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/flipflops/74109.dig: FF1: passed FF2: passed
+1/lib/DIL Chips/74xx/flipflops/74112.dig: 74112 - Flip Flop #1: passed 74112 - Flip Flop #2: passed
+1/lib/DIL Chips/74xx/flipflops/74116.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/flipflops/74173.dig: unnamed: passed
+1/lib/DIL Chips/74xx/flipflops/74174.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/flipflops/74175.dig: unnamed: passed
+1/lib/DIL Chips/74xx/flipflops/74273.dig: unnamed: passed
+1/lib/DIL Chips/74xx/flipflops/74373-D-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/flipflops/74373.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/flipflops/74374.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/flipflops/74377.dig: unnamed: passed
+1/lib/DIL Chips/74xx/flipflops/74573.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/flipflops/74574.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/flipflops/7474.dig: #1: passed #2: passed
+1/lib/DIL Chips/74xx/flipflops/7476.dig: Flip Flop #1: passed Flip Flop #2: passed
+1/lib/DIL Chips/74xx/memory/74189.dig: unnamed: passed
+1/lib/DIL Chips/74xx/memory/7440105.dig: unnamed: passed
+1/lib/DIL Chips/74xx/memory/74670-D-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/memory/74670.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/memory/7489.dig: unnamed: passed
+1/lib/DIL Chips/74xx/plexers/74138.dig: unnamed: passed
+1/lib/DIL Chips/74xx/plexers/74139.dig: Comp1: passed Comp2: passed
+1/lib/DIL Chips/74xx/plexers/74150.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/plexers/74151.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/plexers/74153.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/plexers/74154.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/plexers/74157.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/plexers/74238.dig: unnamed: passed
+1/lib/DIL Chips/74xx/plexers/74253.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/plexers/74257.dig: unnamed: passed
+1/lib/DIL Chips/74xx/plexers/7442.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/shift register/74164.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/shift register/74165.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/shift register/74166.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/74xx/shift register/74194.dig: coreidcc: passed Datasheet: passed Datasheet Pins: passed
+1/lib/DIL Chips/74xx/shift register/74194real.dig: Datasheet: passed Datasheet Pins: passed
+1/lib/DIL Chips/74xx/shift register/74299.dig: shift: passed load: passed
+1/lib/DIL Chips/74xx/shift register/74595.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/EPROMs/27c801.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/EPROMs/28c010.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/EPROMs/28c16.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/EPROMs/28c256.dig: unnamed: passed
+1/lib/DIL Chips/EPROMs/28c512.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/EPROMs/28c64.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/DIL Chips/RAMs/A623308A.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/RAMs/RAM32Bit.dig: read: Fehler beim Import der Schaltung outDataGen-inc.dig. write: Fehler beim Import der Schaltung outDataGen-inc.dig. Es sind Tests fehlgeschlagen.
+1/lib/RAMs/outDataGen-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/RAMs/strDataGen-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/lib/RAMs/strGen-inc.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/misc/BillieJean.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/misc/DebugExample.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/misc/MIDIexample.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/misc/Telnet.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/misc/TextFormatExample.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/nmos/andNmos.dig: unnamed: passed
+1/nmos/inverterNmos.dig: unnamed: passed
+1/nmos/nandNmos.dig: unnamed: passed
+1/nmos/norNmos.dig: unnamed: passed
+1/nmos/orNmos.dig: unnamed: passed
+1/nmos/xnor.dig: trans: passed simple: passed
+1/nmos/xorNmos.dig: trans: passed simple: passed
+1/pld/GAL2v3.dig: Counter: passed
+1/pld/PAL.dig: Y_0=A xor B: passed Y_1=A xor !B: passed
+1/pld/PAL2v3.dig: Counter: passed
+1/pld/PLA.dig: Y_3 = A or C: passed Y_0=A xor B: passed Y_1 = C and D: passed Y_2 = A or (C and D): passed
+1/pld/WiredAnd.dig: unnamed: passed
+1/pld/WiredOr.dig: unnamed: passed
+1/processor/ALU/ALU.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/ALU/ASR.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/ALU/LSL.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/ALU/LSR.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/ALU/SWAP.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/ALU/SWAPN.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/HDLExample.dig: unnamed: passed
+1/processor/IO/GPI.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/IO/GPI_HDL.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/IO/GPO.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/IO/Graphics.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/IO/Keyboard.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/IO/LedMatrix.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/IO/Terminal.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/IO/TestIO.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/IO/readSelect.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/IntrExample.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/Processor.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/ProcessorHDL.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/ProcessorHDLTest.dig: MOV: passed ADD: passed ADDI S: passed ADDI L: passed ADD C_in: passed ADDI C_in S: passed ADDI C_in L: passed ADD C_out: passed ADDI C_out S: passed ADDI C_out L: passed ADD C_in C_out: passed ADDI C_in C_out S: passed ADDI C_in C_out L: passed ADC: passed ADCI S: passed ADCI L: passed ADC C_in: passed ADCI C_in S: passed ADCI C_in L: passed ADC C_out: passed ADCI C_out S: passed ADCI C_out L: passed ADC C_in C_out: passed ADCI C_in C_out S: passed ADCI C_in C_out L: passed SUB: passed SUBI S: passed SUBI L: passed SUB C_in: passed SUBI C_in S: passed SUBI C_in L: passed SUB C_out: passed SUBI C_out S: passed SUBI C_out L: passed SUB C_in C_out: passed SUBI C_in C_out S: passed SUBI C_in C_out L: passed SBC: passed SBCI S: passed SBCI L: passed SBC C_in: passed SBCI C_in S: passed SBCI C_in L: passed SBC C_out: passed SBCI C_out S: passed SBCI C_out L: passed SBC C_in C_out: passed SBCI C_in C_out S: passed SBCI C_in C_out L: passed NOT: passed NEG: passed AND: passed ANDI short: passed ANDI: passed OR: passed ORI short: passed ORI: passed EOR: passed EORI short: passed EORI: passed LSL: passed LSR: passed LSR: passed ASR: passed ASR: passed ROR: passed ROR: passed ROL: passed ROL: passed SWAP: passed SWAPN: passed MUL: passed MULI short: passed MULI long: passed LDI small: passed LDI small: passed LDI large: passed LDI large: passed LDS small: passed LDS large: passed STS small: passed STS large: passed LD: passed LDD: passed ST: passed STD: passed JMP short: passed JMP long: passed RCALL: passed CMP 210: passed CMP 211: passed CMP 220: passed CMP 221: passed CMP 230: passed CMP 231: passed CPC 210: passed CPC 201: passed CPC 220: passed CPC 211: passed CPC 230: passed CPC 221: passed CPI 210S: passed CPI 210L: passed CPI 211S: passed CPI 211L: passed CPI 220S: passed CPI 220L: passed CPI 221S: passed CPI 221L: passed CPI 230S: passed CPI 230L: passed CPI 231S: passed CPI 231L: passed CPCI 210S: passed CPCI 210L: passed CPCI 201S: passed CPCI 201L: passed CPCI 220S: passed CPCI 220L: passed CPCI 211S: passed CPCI 211L: passed CPCI 230S: passed CPCI 230L: passed CPCI 221S: passed CPCI 221L: passed BRCS jmp: passed BRCS skip: passed BRCC jmp: passed BRCC skip: passed BRMI jmp: passed BRMI skip: passed BRPL jmp: passed BRPL skip: passed BREQ jmp: passed BREQ skip: passed BRNE jmp: passed BRNE skip: passed OUT short: passed OUT long: passed OUTR: passed IN short: passed IN long: passed INR: passed
+1/processor/ProcessorIntr.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/ProcessorTest.dig: MOV: passed ADD: passed ADDI S: passed ADDI L: passed ADD C_in: passed ADDI C_in S: passed ADDI C_in L: passed ADD C_out: passed ADDI C_out S: passed ADDI C_out L: passed ADD C_in C_out: passed ADDI C_in C_out S: passed ADDI C_in C_out L: passed ADC: passed ADCI S: passed ADCI L: passed ADC C_in: passed ADCI C_in S: passed ADCI C_in L: passed ADC C_out: passed ADCI C_out S: passed ADCI C_out L: passed ADC C_in C_out: passed ADCI C_in C_out S: passed ADCI C_in C_out L: passed SUB: passed SUBI S: passed SUBI L: passed SUB C_in: passed SUBI C_in S: passed SUBI C_in L: passed SUB C_out: passed SUBI C_out S: passed SUBI C_out L: passed SUB C_in C_out: passed SUBI C_in C_out S: passed SUBI C_in C_out L: passed SBC: passed SBCI S: passed SBCI L: passed SBC C_in: passed SBCI C_in S: passed SBCI C_in L: passed SBC C_out: passed SBCI C_out S: passed SBCI C_out L: passed SBC C_in C_out: passed SBCI C_in C_out S: passed SBCI C_in C_out L: passed NOT: passed NEG: passed AND: passed ANDI short: passed ANDI: passed OR: passed ORI short: passed ORI: passed EOR: passed EORI short: passed EORI: passed LSL: passed LSR: passed LSR: passed ASR: passed ASR: passed ROR: passed ROR: passed ROR: passed ROL: passed ROL: passed ROL: passed SWAP: passed SWAPN: passed MUL: passed MULI short: passed MULI long: passed LDI small: passed LDI small: passed LDI large: passed LDI large: passed LDS small: passed LDS large: passed STS small: passed STS large: passed LD: passed LDD: passed ST: passed STD: passed JMP short: passed JMP short back: passed JMP long: passed RCALL: passed CMP 210: passed CMP 211: passed CMP 220: passed CMP 221: passed CMP 230: passed CMP 231: passed CPC 210: passed CPC 201: passed CPC 220: passed CPC 211: passed CPC 230: passed CPC 221: passed CPI 210S: passed CPI 210L: passed CPI 211S: passed CPI 211L: passed CPI 220S: passed CPI 220L: passed CPI 221S: passed CPI 221L: passed CPI 230S: passed CPI 230L: passed CPI 231S: passed CPI 231L: passed CPCI 210S: passed CPCI 210L: passed CPCI 201S: passed CPCI 201L: passed CPCI 220S: passed CPCI 220L: passed CPCI 211S: passed CPCI 211L: passed CPCI 230S: passed CPCI 230L: passed CPCI 221S: passed CPCI 221L: passed BRCS jmp: passed BRCS skip: passed BRCC jmp: passed BRCC skip: passed BRMI jmp: passed BRMI skip: passed BRPL jmp: passed BRPL skip: passed BREQ jmp: passed BREQ skip: passed BRNE jmp: passed BRNE skip: passed OUT short: passed OUT long: passed OUTR: passed IN short: passed IN long: passed INR: passed
+1/processor/ProcessorVonNeumann.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/VGA/JKen.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/VGA/Palette.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/VGA/VGA.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/VGA/core.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/VGA/sync.dig: H-Sync: passed X-Y: passed
+1/processor/VGA/textMode.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/VGAExample.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/Branch.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/ClockDiv.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/Control.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/Flags.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/FlagsRW.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/ImReg.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/Interrupt.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/Memory.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/PC-HDL.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/PC.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/PCintr.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/RSpSet.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/Register.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/RegisterOpt.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/SignExt.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/processor/core/WDmuxCtrl.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/Counter-D.dig: unnamed: passed
+1/sequential/Counter-JK.dig: unnamed: passed
+1/sequential/Counter-T.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/D-MS.dig: unnamed: passed
+1/sequential/D-T.dig: unnamed: passed
+1/sequential/D-T2.dig: unnamed: passed
+1/sequential/D-TransmissionGate.dig: unnamed: passed
+1/sequential/D.dig: unnamed: passed
+1/sequential/D_NAND.dig: unnamed: passed
+1/sequential/JK-MS.dig: unnamed: passed
+1/sequential/JK-T.dig: unnamed: passed
+1/sequential/Prescaler.dig: unnamed: passed
+1/sequential/RS-C.dig: unnamed: passed
+1/sequential/RS-MS-Simp.dig: unnamed: passed
+1/sequential/RS-MS.dig: unnamed: passed
+1/sequential/RS-T.dig: unnamed: passed
+1/sequential/RS.dig: unnamed: passed
+1/sequential/SPI.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/T-MS.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/T.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/async/muller-c.dig: unnamed: passed
+1/sequential/async/muller-pipeline.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/async/oscillator.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/conway/Conway.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/conway/cell.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/conway/cellLUT.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/conway/descrete.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/multip_D_notWorking.dig: no test cases given Es sind Tests fehlgeschlagen.
+1/sequential/multip_D_working.dig: unnamed: passed
+1/sequential/multip_D_working_T.dig: unnamed: passed
+1/sequential/multip_D_working_detail.dig: unnamed: passed
+1/test/CounterWithTest.dig: Counter: passed Failing: failed (20%) Es sind Tests fehlgeschlagen.
+1/test/TafficLight1.dig: unnamed: passed
+1/test/TafficLight2.dig: Test: passed
+1/test/TafficLight3.dig: unnamed: passed

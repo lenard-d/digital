@@ -1,0 +1,98 @@
+appId: de.lenard.digitalnext
+productName: Digital Next
+copyright: "GPL-3.0. Simulation core: Digital by Helmut Neemann"
+electronLanguages:
+  - de
+  - en
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+fileAssociations:
+  - ext: dig
+    name: Digital Circuit
+    description: Digital circuit
+    role: Editor
+    mimeType: application/x-digital-circuit
+mac:
+  category: public.app-category.education
+  target:
+    - target: dir
+    - target: zip
+    - target: dmg
+  icon: build/icon.icns
+  identity: null
+  hardenedRuntime: false
+  darkModeSupport: true
+  extraResources:
+    - from: resources/sidecar
+      to: sidecar
+    - from: resources/examples
+      to: examples
+    - from: resources/docu
+      to: docu
+    - from: resources/runtime
+      to: runtime
+  extendInfo:
+    NSHighResolutionCapable: true
+    LSMinimumSystemVersion: "12.0"
+linux:
+  category: Education;Electronics
+  executableName: digital-next
+  desktop:
+    entry:
+      StartupWMClass: digital-next
+  target:
+    - target: AppImage
+    - target: deb
+  icon: build/icon.png
+  maintainer: Digital Next contributors
+  synopsis: Digital logic designer and circuit simulator
+  extraResources:
+    - from: resources/sidecar
+      to: sidecar
+    - from: resources/examples
+      to: examples
+    - from: resources/docu
+      to: docu
+    - from: resources/runtime
+      to: runtime
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+  legalTrademarks: Digital Next is based on Digital by Helmut Neemann
+  extraResources:
+    - from: resources/sidecar
+      to: sidecar
+    - from: resources/examples
+      to: examples
+    - from: resources/docu
+      to: docu
+    - from: resources/runtime
+      to: runtime
+afterPack: scripts/after-pack.cjs
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  license: build/license.txt
+publish: null
+deb:
+  # Electron's default dependencies plus fonts: the Java core measures text when it draws parts.
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - fontconfig
+    - fonts-dejavu-core

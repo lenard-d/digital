@@ -1,0 +1,197 @@
+import { expect, test } from '@playwright/test'
+import { clickElement, command, drag, elementIndex, launch, pin, quit } from './app'
+import type { Page } from '@playwright/test'
+
+type Doc = { selection: { elements: number[]; wires: number[] }; view: { scale: number }; snapshot: { elements: { x: number; y: number; name: string; box: number[] }[]; wires: unknown[]; canUndo: boolean } }
+
+async function doc(win: Page): Promise<Doc> {
+  return win.evaluate(() => {
+    const s = (window as unknown as { __dnState: () => { activeId: number; docs: (Doc & { id: number })[] } }).__dnState()
+    return s.docs.find((d) => d.id === s.activeId)!
+  })
+}
+
+async function center(win: Page, i: number): Promise<{ x: number; y: number }> {
+  const b = (await win.locator('.elements > g').nth(i).boundingBox())!
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+}
+
+async function place(win: Page, query: string, x: number, y: number): Promise<void> {
+  const box = (await win.locator('.canvas').boundingBox())!
+  await win.locator('#dn-palette-search').fill(query)
+  await win.locator('.palette-item').first().click()
+  await win.mouse.move(box.x + x, box.y + y)
+  await win.mouse.click(box.x + x, box.y + y)
+  await expect(win.locator('.ghost')).toHaveCount(0)
+}
+
+test('dragging a part moves it, also when zoomed out', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  await place(win, 'And', 400, 300)
+  await place(win, 'Or', 400, 450)
+  for (let i = 0; i < 4; i++) await command(app, 'zoomOut')
+  expect((await doc(win)).view.scale).toBeLessThan(0.5)
+  const before = (await doc(win)).snapshot.elements[0]
+  const c = await center(win, 0)
+  await drag(win, c, { x: c.x + 60, y: c.y + 40 })
+  await expect.poll(async () => (await doc(win)).snapshot.elements[0].x).not.toBe(before.x)
+  const after = await doc(win)
+  expect(after.snapshot.wires).toHaveLength(0)
+
+  // ⇧-click adds the second part to the selection
+  await clickElement(win, 0)
+  await win.keyboard.down('Shift')
+  await clickElement(win, 1)
+  await win.keyboard.up('Shift')
+  expect((await doc(win)).selection.elements.sort()).toEqual([0, 1])
+
+  // ⌘Z undoes the move
+  await win.keyboard.press('ControlOrMeta+z')
+  await expect.poll(async () => (await doc(win)).snapshot.elements[0].x).toBe(before.x)
+  await win.keyboard.press('ControlOrMeta+Shift+z')
+  await expect.poll(async () => (await doc(win)).snapshot.elements[0].x).toBe(after.snapshot.elements[0].x)
+  await quit(app)
+})
+
+test('a wire around a corner connects both ends', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  await place(win, 'In', 200, 200)
+  await place(win, 'Out', 520, 360)
+  await drag(win, await pin(win, 0, 0), await pin(win, 1, 0))
+  await expect.poll(async () => (await doc(win)).snapshot.wires.length).toBe(2)
+  await command(app, 'simStart')
+  await expect(win.locator('.simbar')).toBeVisible()
+  await clickElement(win, await elementIndex(win, 'In'))
+  // both legs of the L turn high, so the corner is connected
+  await expect.poll(() => win.locator('.wires [style*="wire-high"]').count()).toBe(2)
+  await quit(app)
+})
+
+test('truth table: type outputs, see the expression, create the circuit', async () => {
+  const { app, win } = await launch()
+  await command(app, 'tableEditor')
+  const table = win.locator('.analysis .table-scroll')
+  await expect(table.locator('tbody tr')).toHaveCount(8)
+  // rows 3, 5, 6, 7 → majority function
+  await table.locator('tbody tr').nth(0).locator('td.cell').click()
+  await table.focus()
+  for (const v of ['0', '0', '0', '1', '0', '1', '1', '1']) await win.keyboard.press(v)
+  await expect(win.locator('.analysis .expr')).toContainText('∨')
+  await expect(table.locator('tbody td.cell')).toHaveText(['0', '0', '0', '1', '0', '1', '1', '1'])
+  await win.screenshot({ path: 'test-results/table-editor.png' })
+  await win.locator('.analysis .create-row button.primary').click()
+  await expect(win.locator('.analysis')).toHaveCount(0)
+  await expect(win.locator('.tab')).toHaveCount(1)
+  await expect.poll(() => win.locator('.elements > g').count()).toBeGreaterThan(4)
+
+  await command(app, 'expression')
+  await expect(win.locator('.expr-input input')).toBeFocused()
+  await win.keyboard.type('Y = A B + !C')
+  await win.keyboard.press('Enter')
+  await expect(win.locator('.tab')).toHaveCount(2)
+  await quit(app)
+})
+
+test('wires: drag from a wire makes a branch; small parts move', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  await place(win, 'In', 200, 200)
+  await place(win, 'Out', 600, 200)
+  await drag(win, await pin(win, 0, 0), await pin(win, 1, 0))
+  await expect.poll(async () => (await doc(win)).snapshot.wires.length).toBe(1)
+  await place(win, 'Out', 600, 360)
+  // press in the middle of the wire and drag down to the new output's pin
+  const a = await pin(win, 0, 0)
+  const b = await pin(win, 1, 0)
+  await drag(win, { x: (a.x + b.x) / 2, y: a.y }, await pin(win, 2, 0))
+  await expect.poll(async () => (await doc(win)).snapshot.wires.length).toBeGreaterThan(2)
+  await command(app, 'simStart')
+  await expect(win.locator('.simbar')).toBeVisible()
+  await clickElement(win, await elementIndex(win, 'In'))
+  // all wire pieces carry the high value, so the branch is connected
+  await expect.poll(() => win.locator('.wires > g:not(:has([style*="wire-high"]))').count()).toBe(0)
+  await command(app, 'simStop')
+
+  // a constant is small; dragging its body moves it
+  await place(win, 'Const', 300, 500)
+  const ci = await elementIndex(win, 'Const')
+  const before = (await doc(win)).snapshot.elements[ci].x
+  const c = await center(win, ci)
+  const wiresBefore = (await doc(win)).snapshot.wires.length
+  await drag(win, c, { x: c.x + 80, y: c.y })
+  await expect.poll(async () => (await doc(win)).snapshot.elements[ci].x).not.toBe(before)
+  expect((await doc(win)).snapshot.wires.length).toBe(wiresBefore)
+  await quit(app)
+})
+
+test('keyboard: ⌘A selects text in the search field, Tab moves between property fields', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  const search = win.locator('#dn-palette-search')
+  await search.fill('abc')
+  await search.focus()
+  await win.keyboard.press('ControlOrMeta+a')
+  await win.keyboard.type('x')
+  await expect(search).toHaveValue('x')
+  await search.fill('')
+  await place(win, 'And', 400, 300)
+  const inputs = win.locator('.inspector input:not([type="checkbox"])')
+  await inputs.first().focus()
+  await win.keyboard.press('Tab')
+  await expect(inputs.nth(1)).toBeFocused()
+  await quit(app)
+})
+
+test('state machine: add states, connect them, create the truth table', async () => {
+  const { app, win } = await launch()
+  await command(app, 'fsm')
+  const svg = win.locator('.fsm-canvas')
+  await expect(svg).toBeVisible()
+  const b = (await svg.boundingBox())!
+  await win.mouse.dblclick(b.x + 300, b.y + 300)
+  await expect(win.locator('.fsm-state')).toHaveCount(1)
+  await win.mouse.dblclick(b.x + 600, b.y + 300)
+  await expect(win.locator('.fsm-state')).toHaveCount(2)
+  // drag from the rim of the first state to the second
+  const c0 = (await win.locator('.fsm-state .fsm-circle').nth(0).boundingBox())!
+  const c1 = (await win.locator('.fsm-state .fsm-circle').nth(1).boundingBox())!
+  await drag(win, { x: c0.x + c0.width - 4, y: c0.y + c0.height / 2 }, { x: c1.x + c1.width / 2, y: c1.y + c1.height / 2 })
+  await expect(win.locator('.fsm-trans')).toHaveCount(1)
+  // condition and Moore output in the properties
+  await win.locator('.fsm-props input').first().fill('A')
+  await win.locator('.fsm-props input').first().press('Enter')
+  await expect(win.locator('.fsm-label')).toContainText('A')
+  await win.locator('.fsm-state .fsm-circle').nth(1).click()
+  await win.locator('.fsm-props input').nth(2).fill('Y=1')
+  await win.locator('.fsm-props input').nth(2).press('Enter')
+  await expect(win.locator('.fsm-values')).toContainText('Y=1')
+  await win.screenshot({ path: 'test-results/fsm.png' })
+  await win.locator('.fsm-sheet button.primary').click()
+  await expect(win.locator('.analysis .data-table')).toBeVisible()
+  await expect(win.locator('.analysis')).toContainText('Y')
+  await quit(app)
+})
+
+test('settings open in their own window; custom parts have symbols; ⌘W closes an empty window', async () => {
+  const { app, win } = await launch()
+  await command(app, 'openPath', require('node:path').resolve(__dirname, '../../src/main/dig/combinatorial/Adder8bit.dig'))
+  await expect(win.locator('.elements > g')).not.toHaveCount(0)
+  // custom components from the folder show their symbol in the palette
+  const custom = win.locator('.palette-item', { hasText: 'Comp7485' }).first()
+  await custom.scrollIntoViewIfNeeded()
+  await expect(custom.locator('svg.element-icon')).toHaveCount(1)
+  await win.screenshot({ path: 'test-results/palette-custom.png' })
+
+  const settingsPromise = app.waitForEvent('window')
+  await command(app, 'settings')
+  const settings = await settingsPromise
+  await settings.locator('.settings-list .setting').first().waitFor()
+  await expect(settings.locator('#s-Language option')).not.toHaveCount(0)
+  await settings.screenshot({ path: 'test-results/settings-window.png' })
+
+  await command(app, 'closeTab')
+  await expect(win.locator('.tab')).toHaveCount(0)
+  await quit(app)
+})

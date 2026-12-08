@@ -35,7 +35,7 @@ public final class Settings extends SettingsBase {
     }
 
     private Settings() {
-        super(createKeyList(), ".digital.cfg");
+        super(createKeyList(), System.getProperty("digital.settingsFile", ".digital.cfg"));
     }
 
     private static List<Key> createKeyList() {

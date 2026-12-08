@@ -1,0 +1,182 @@
+import { create } from 'zustand'
+import type { TruthTableResult, Display, FolderTestFile, ElementInfo, IoDevice, LibNode, SimFrame, Snapshot, TestResults, WireInfo } from './protocol'
+import type { View } from './canvas/geometry'
+import { appendValues, resetValues } from './panels/values'
+
+/** Cache of SVG fragments by content key. Shared by all documents. */
+export const svgCache = new Map<string, string>()
+
+export function cacheItems(items: { k: string; svg?: string }[] | undefined): void {
+  if (!items) return
+  for (const it of items) if (it.svg !== undefined) svgCache.set(it.k, it.svg)
+}
+
+export type Selection = { elements: number[]; wires: number[] }
+export const EMPTY_SEL: Selection = { elements: [], wires: [] }
+
+export type SimState = {
+  micro: boolean
+  running: boolean
+  canStep: boolean
+  canRunToBreak: boolean
+  realTime: boolean
+  clocks: number
+  status?: string
+  /** Geometry while running; differs from the snapshot for generic circuits. */
+  elements: ElementInfo[]
+  wires: WireInfo[]
+  ek: string[]
+  wk: string[]
+  io?: IoDevice[]
+  displays?: Record<number, Display>
+  gifFrames?: number
+}
+
+export type DocState = {
+  id: number
+  snapshot: Snapshot
+  selection: Selection
+  view: View | null
+  sim: SimState | null
+  error: { message: string; elements: number[]; wires: number[] } | null
+  tests: TestResults | null
+  library: LibNode | null
+}
+
+export type PanelTab = 'tests' | 'values' | 'io' | 'displays'
+
+export type Toast = { id: number; text: string; tone: 'info' | 'error'; action?: { label: string; run: () => void } }
+
+type Store = {
+  docs: DocState[]
+  activeId: number | null
+  paletteOpen: boolean
+  inspectorOpen: boolean
+  panelOpen: boolean
+  panelTab: PanelTab
+  presentation: boolean
+  commandOpen: boolean
+  /** Truth table sheet: of the current circuit, a new table, or with the expression field focused. */
+  analysisOpen: 'circuit' | 'new' | 'expression' | 'table' | null
+  /** Table shown when analysisOpen is 'table', for example from a state machine or a .tru file. */
+  analysisTable: (TruthTableResult & { tableId: number }) | null
+  fsmOpen: { path: string | null } | null
+  shortcutsOpen: boolean
+  statsOpen: boolean
+  showGrid: boolean
+  /** A one-line question in a sheet, for example the prefix to add. */
+  prompt: { title: string; label: string; value: string; onSubmit: (v: string) => void } | null
+  orderKind: 'inputs' | 'outputs' | 'measurements' | null
+  /** Next pin number while the pin numbering mode is active. */
+  pinWizard: number | null
+  fixtureRows: number
+  /** RAM element shown in the memory view while the simulation runs. */
+  memoryOf: number | null
+  folderTests: { folder: string; files: FolderTestFile[] | null } | null
+  helpFor: string | null
+  toasts: Toast[]
+  recentElements: string[]
+  language: string
+  setDoc: (id: number, f: (d: DocState) => Partial<DocState>) => void
+  addDoc: (s: Snapshot) => void
+  removeDoc: (id: number) => void
+  set: (p: Partial<Store>) => void
+}
+
+export const useStore = create<Store>((set) => ({
+  docs: [],
+  activeId: null,
+  paletteOpen: true,
+  inspectorOpen: true,
+  panelOpen: false,
+  panelTab: 'tests',
+  presentation: false,
+  commandOpen: false,
+  analysisOpen: null,
+  analysisTable: null,
+  fsmOpen: null,
+  shortcutsOpen: false,
+  statsOpen: false,
+  showGrid: true,
+  prompt: null,
+  orderKind: null,
+  pinWizard: null,
+  fixtureRows: 0,
+  memoryOf: null,
+  folderTests: null,
+  helpFor: null,
+  toasts: [],
+  recentElements: [],
+  language: 'de',
+  setDoc: (id, f) =>
+    set((s) => ({ docs: s.docs.map((d) => (d.id === id ? { ...d, ...f(d) } : d)) })),
+  addDoc: (snapshot) => {
+    cacheItems(snapshot.elements)
+    cacheItems(snapshot.wires)
+    set((s) => ({
+      docs: [
+        ...s.docs,
+        { id: snapshot.docId, snapshot, selection: EMPTY_SEL, view: null, sim: null, error: null, tests: null, library: null },
+      ],
+      activeId: snapshot.docId,
+    }))
+  },
+  removeDoc: (id) =>
+    set((s) => {
+      const i = s.docs.findIndex((d) => d.id === id)
+      const docs = s.docs.filter((d) => d.id !== id)
+      const next = docs[Math.min(i, docs.length - 1)]
+      return { docs, activeId: s.activeId === id ? (next?.id ?? null) : s.activeId }
+    }),
+  set: (p) => set(p),
+}))
+
+export const activeDoc = (): DocState | undefined => {
+  const s = useStore.getState()
+  return s.docs.find((d) => d.id === s.activeId)
+}
+
+export function useActiveDoc(): DocState | undefined {
+  return useStore((s) => s.docs.find((d) => d.id === s.activeId))
+}
+
+/** Applies a simulation frame to the document. */
+export function applyFrame(f: SimFrame): void {
+  const st = useStore.getState()
+  const doc = st.docs.find((d) => d.id === f.docId)
+  if (!doc) return
+  if (f.elements) cacheItems(f.elements)
+  if (f.wires) cacheItems(f.wires)
+  if (f.svgs) for (const [k, v] of Object.entries(f.svgs)) svgCache.set(k, v)
+  if (f.signals) resetValues(f.docId, f.signals.names, f.signals.bits)
+  if (f.rows) appendValues(f.docId, f.rows)
+  const prev = doc.sim
+  const elements = f.elements ?? prev?.elements ?? doc.snapshot.elements
+  const wires = f.wires ?? prev?.wires ?? doc.snapshot.wires
+  st.setDoc(f.docId, () => ({
+    sim: {
+      micro: f.micro,
+      running: f.running,
+      canStep: f.canStep,
+      canRunToBreak: f.canRunToBreak,
+      realTime: f.realTime,
+      clocks: f.clocks,
+      status: f.status,
+      elements,
+      wires,
+      ek: f.ek ?? elements.map((e) => e.k),
+      wk: f.wk ?? wires.map((w) => w.k),
+      io: f.io ?? prev?.io,
+      gifFrames: f.gifFrames,
+      displays: f.displays ? { ...(prev?.displays ?? {}), ...Object.fromEntries(f.displays.map((x) => [x.id, x])) } : prev?.displays,
+    },
+  }))
+}
+
+let toastId = 1
+/** Shows a short message near the status bar. Errors stay longer. */
+export function toast(text: string, tone: Toast['tone'] = 'info', action?: Toast['action']): void {
+  const id = toastId++
+  useStore.setState((s) => ({ toasts: [...s.toasts.slice(-2), { id, text, tone, action }] }))
+  setTimeout(() => useStore.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), tone === 'error' ? 8000 : 2600)
+}
