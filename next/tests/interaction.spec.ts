@@ -116,6 +116,27 @@ test('keys in an open sheet do not reach the circuit behind it', async () => {
   await quit(app)
 })
 
+test('single-key menu shortcuts only run from a menu click, not from typed keys', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  await win.locator('.canvas').waitFor()
+  await expect.poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu()!.getMenuItemById('simStart')!.enabled)).toBe(true)
+  // On macOS the menu gets keys the page did not handle, such as Space typed into a text field.
+  const clickSimStart = (triggeredByAccelerator: boolean): Promise<void> =>
+    app.evaluate(({ Menu, BrowserWindow }, byKey) => {
+      Menu.getApplicationMenu()!.getMenuItemById('simStart')!.click({ triggeredByAccelerator: byKey }, BrowserWindow.getAllWindows()[0])
+    }, triggeredByAccelerator)
+  await clickSimStart(false)
+  await expect(win.locator('.simbar')).toBeVisible()
+  await command(app, 'simStop')
+  await expect(win.locator('.simbar')).toHaveCount(0)
+  await clickSimStart(true)
+  // the simulation starts within this time when the shortcut is not ignored
+  await win.waitForTimeout(1500)
+  await expect(win.locator('.simbar')).toHaveCount(0)
+  await quit(app)
+})
+
 test('wires: drag from a wire makes a branch; small parts move', async () => {
   const { app, win } = await launch()
   await command(app, 'new')
