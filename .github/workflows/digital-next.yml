@@ -1,11 +1,11 @@
 # Builds Digital Next for macOS, Linux and Windows.
-# Every push and pull request: Java tests, renderer tests, UI tests and packages as artifacts.
+# Every run: Java tests, renderer tests, UI tests and packages as artifacts.
 # A tag "next-v*" also creates a draft release with the packages. No secrets are needed;
 # the macOS app is signed ad hoc (unsigned for Gatekeeper).
 name: Digital Next
 
-# Runs on master, on release tags, on pull requests and by hand. Not on every feature branch push,
-# because the macOS runner counts ten times against the Actions minutes of a private repository.
+# Runs on master, on release tags, on pull requests and by hand.
+# Feature branches are tested through their pull request.
 on:
   push:
     branches: [master]
