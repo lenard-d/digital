@@ -14,7 +14,7 @@ export function PromptSheet(): React.JSX.Element | null {
   }
   return (
     <div className="sheet-backdrop" onPointerDown={close}>
-      <div className="sheet prompt-sheet" role="dialog" aria-label={prompt.title} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="sheet prompt-sheet" role="dialog" tabIndex={-1} aria-label={prompt.title} onPointerDown={(e) => e.stopPropagation()}>
         <header>
           <h2>{prompt.title}</h2>
         </header>

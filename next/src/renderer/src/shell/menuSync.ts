@@ -10,14 +10,16 @@ export function useMenuSync(): void {
     const push = (): void => {
       const s = useStore.getState()
       const d = s.docs.find((x) => x.id === s.activeId)
+      const m = s.machines.find((x) => x.id === s.activeId)
       const has = !!d
       const sim = !!d?.sim
       const sel = !!d && d.selection.elements.length + d.selection.wires.length > 0
       const editable = has && !sim
       const enabled: Record<string, boolean> = {
-        save: has, saveAs: has, closeTab: true,
+        save: has || !!m, saveAs: has || !!m, closeTab: true,
+        nextTab: s.tabOrder.length > (s.activeId === null ? 0 : 1), previousTab: s.tabOrder.length > (s.activeId === null ? 0 : 1),
         exportSvg: has, exportPng: has, exportPngLarge: has, exportVhdl: has, exportVerilog: has,
-        undo: editable && !!d?.snapshot.canUndo, redo: editable && !!d?.snapshot.canRedo,
+        undo: (editable && !!d?.snapshot.canUndo) || !!m?.fsm.canUndo, redo: (editable && !!d?.snapshot.canRedo) || !!m?.fsm.canRedo,
         cut: editable && sel, copy: has && sel, paste: editable, duplicate: editable && sel, delete: editable && sel,
         selectAll: editable, rotate: editable && (sel || !!useInsert.getState().floating), find: has,
         circuitSettings: editable,

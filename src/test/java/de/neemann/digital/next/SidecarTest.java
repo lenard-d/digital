@@ -274,6 +274,23 @@ public class SidecarTest extends TestCase {
         assertTrue(files.length() > 0);
     }
 
+    /**
+     * A net without wires: the pins of a tunnel and an output touch directly.
+     * Nets inside embedded circuits keep no wires either.
+     */
+    public void testSimErrorOnNetWithoutWires() throws Exception {
+        File f = File.createTempFile("next", ".dig");
+        Files.writeString(f.toPath(), "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<circuit><version>2</version><attributes/><visualElements>"
+                + "<visualElement><elementName>Tunnel</elementName><elementAttributes><entry><string>NetName</string><string>x</string></entry></elementAttributes><pos x=\"0\" y=\"0\"/></visualElement>"
+                + "<visualElement><elementName>Out</elementName><elementAttributes><entry><string>Label</string><string>Y</string></entry></elementAttributes><pos x=\"0\" y=\"0\"/></visualElement>"
+                + "</visualElements><wires/><measurementOrdering/></circuit>");
+        int doc = call("doc.open", p("path", f.getPath())).getInt("docId");
+        JSONObject r = call("sim.start", p("docId", doc));
+        assertTrue(r.toString(), r.getString("error").contains("x"));
+        assertEquals(0, r.getJSONArray("errorWires").length());
+        f.delete();
+    }
+
     public void testStateMachine() throws Exception {
         JSONObject f = call("fsm.new", p());
         int id = f.getInt("fsmId");

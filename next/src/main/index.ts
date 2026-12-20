@@ -189,7 +189,12 @@ function item(c: CommandSpec): MenuItemConstructorOptions {
     enabled: menuState.enabled[c.id] ?? true,
     type: checked === undefined ? 'normal' : 'checkbox',
     checked: checked ?? false,
-    click: () => send(c.id),
+    // macOS ignores registerAccelerator and fires the item for keys the page did not handle,
+    // for example Space typed into a text field. Single keys belong to the renderer only.
+    click: (_item, _window, e) => {
+      if (c.displayOnly && e.triggeredByAccelerator) return
+      send(c.id)
+    },
   }
 }
 

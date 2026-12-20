@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { CloseIcon, PlusIcon } from './shell/Icon'
-import { activeDoc, useActiveDoc, useStore, applyFrame, toast, type DocState } from './store'
+import { TabStrip } from './shell/TabStrip'
+import { activeDoc, useActiveDoc, useActiveMachine, useStore, applyFrame, toast, type DocState, type MachineTab } from './store'
 import { Canvas } from './canvas/Canvas'
 import { Palette } from './palette/Palette'
 import { Inspector } from './inspector/Inspector'
-import { applySnapshot, closeAll, docTitle, closeDoc, run, showSimError, openPath, refreshFromDisk } from './actions'
+import { applySnapshot, closeAll, run, showSimError, openPath, refreshFromDisk } from './actions'
 import { installShortcuts, runCommand } from './commands'
 import { dn, core } from './api'
 import type { SimError, SimFrame, Snapshot } from './protocol'
@@ -22,12 +22,13 @@ import { PromptSheet } from './shell/PromptSheet'
 import { MemorySheet } from './shell/MemorySheet'
 import { FolderTestsSheet } from './shell/FolderTestsSheet'
 import { FsmEditor } from './fsm/FsmEditor'
+import { machineToTable, requestAddState } from './fsm/machines'
 import { setLanguage, t } from '../../shared/i18n'
 
 export function App(): React.JSX.Element {
   const doc = useActiveDoc()
-  const docs = useStore((s) => s.docs)
-  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, statsOpen, orderKind, prompt, memoryOf, fsmOpen, helpFor, toasts } = useStore()
+  const machine = useActiveMachine()
+  const { paletteOpen, inspectorOpen, panelOpen, presentation, commandOpen, analysisOpen, shortcutsOpen, statsOpen, orderKind, prompt, memoryOf, helpFor, toasts } = useStore()
   const [ready, setReady] = useState(false)
   const [dropping, setDropping] = useState(false)
   useMenuSync()
@@ -110,7 +111,11 @@ export function App(): React.JSX.Element {
       onDragLeave={() => setDropping(false)}
       onDrop={onDrop}
     >
-      <TitleBar docs={docs} doc={doc} />
+      <header className="titlebar">
+        <TabStrip />
+        {doc && <Toolbar doc={doc} />}
+        {machine && <MachineToolbar machine={machine} />}
+      </header>
       <div className="workspace">
         {doc && paletteOpen && !presentation && <Palette doc={doc} />}
         <main className="center">
@@ -120,6 +125,8 @@ export function App(): React.JSX.Element {
               <Canvas key={doc.id} doc={doc} />
               {panelOpen && <BottomPanel doc={doc} />}
             </>
+          ) : machine ? (
+            <FsmEditor key={machine.id} tab={machine} />
           ) : (
             ready && <Welcome />
           )}
@@ -128,7 +135,6 @@ export function App(): React.JSX.Element {
       </div>
       {doc && <StatusBar doc={doc} />}
       {commandOpen && <CommandPalette />}
-      {fsmOpen && <FsmEditor path={fsmOpen.path} />}
       {analysisOpen && (doc || analysisOpen !== 'circuit') && <AnalysisView doc={doc} mode={analysisOpen} />}
       {shortcutsOpen && <ShortcutsSheet />}
       {statsOpen && doc && <StatsSheet doc={doc} />}
@@ -149,43 +155,17 @@ export function App(): React.JSX.Element {
   )
 }
 
-function TitleBar({ docs, doc }: { docs: DocState[]; doc: DocState | undefined }): React.JSX.Element {
-  const set = useStore((s) => s.set)
+/** Title bar actions of a state machine tab. Saving and undo are in the menu, as for circuits. */
+function MachineToolbar({ machine }: { machine: MachineTab }): React.JSX.Element {
   return (
-    <header className="titlebar">
-      <nav className="tabs" role="tablist">
-        {docs.map((d) => (
-          <div
-            key={d.id}
-            role="tab"
-            aria-selected={d.id === doc?.id}
-            className={['tab', d.id === doc?.id ? 'active' : '', d.snapshot.modified ? 'modified' : ''].join(' ')}
-            title={d.snapshot.file ?? docTitle(d)}
-            onPointerDown={(e) => {
-              if (e.button === 0) set({ activeId: d.id })
-              if (e.button === 1) run(closeDoc(d))
-            }}
-          >
-            {d.sim && <span className="tab-sim" aria-label={t('running')} />}
-            <span className="tab-title">{docTitle(d)}</span>
-            <button
-              type="button"
-              className="tab-close"
-              aria-label={t('closeTab')}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => run(closeDoc(d))}
-            >
-              <span className="dot" aria-hidden />
-              <span className="x"><CloseIcon /></span>
-            </button>
-          </div>
-        ))}
-        <button type="button" className="tab-new" aria-label={t('new')} title={t('new')} onClick={() => runCommand('new')}>
-          <PlusIcon />
-        </button>
-      </nav>
-      {doc && <Toolbar doc={doc} />}
-    </header>
+    <div className="toolbar">
+      <button type="button" className="tool" onClick={requestAddState}>
+        {t('fsmAddState')}
+      </button>
+      <button type="button" className="tool primary" onClick={() => run(machineToTable(machine))} disabled={machine.fsm.states.length === 0}>
+        {t('fsmToTable')}
+      </button>
+    </div>
   )
 }
 

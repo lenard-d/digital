@@ -500,16 +500,19 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
 
   // Space: hold and drag to pan, tap to start or stop the simulation. Escape cancels.
   const spacePanned = useRef(false)
+  // Set when Space went down on the canvas, so a Space that started elsewhere does not toggle.
+  const spaceArmed = useRef(false)
   useEffect(() => {
     const canvasHasFocus = (): boolean => {
       const a = document.activeElement
-      return !a || a === document.body || !!ref.current?.contains(a)
+      return !modalOpen() && (!a || a === document.body || !!ref.current?.contains(a))
     }
     const down = (e: KeyboardEvent): void => {
       if (isTyping(e)) return
       if (e.key === ' ' && !e.metaKey && !e.ctrlKey && canvasHasFocus()) {
         e.preventDefault()
         if (!e.repeat) {
+          spaceArmed.current = true
           spacePanned.current = false
           setSpaceDown(true)
         }
@@ -519,7 +522,9 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
     const up = (e: KeyboardEvent): void => {
       if (e.key !== ' ') return
       setSpaceDown(false)
-      if (isTyping(e) || e.metaKey || e.ctrlKey || spacePanned.current || !canvasHasFocus()) return
+      const armed = spaceArmed.current
+      spaceArmed.current = false
+      if (!armed || isTyping(e) || e.metaKey || e.ctrlKey || spacePanned.current || !canvasHasFocus()) return
       run(toggleSim(e.shiftKey))
     }
     // Capture phase: cancelling a gesture comes before the global shortcuts.
@@ -538,7 +543,7 @@ export function Canvas({ doc }: { doc: DocState }): React.JSX.Element {
   useEffect(() => {
     if (!sim) return
     const send = (pressed: boolean) => (e: KeyboardEvent) => {
-      if (isTyping(e) || e.metaKey || e.ctrlKey || e.repeat) return
+      if (isTyping(e) || e.metaKey || e.ctrlKey || e.repeat || modalOpen()) return
       if (e.key === ' ' || e.key === 'Escape') return
       run(simCall('sim.key', { code: awtKeyCode(e), pressed }))
     }
@@ -767,6 +772,14 @@ function newItems(before: Snapshot, after: Snapshot): Selection {
   const el: number[] = []
   for (let i = before.elements.length; i < after.elements.length; i++) el.push(i)
   return { elements: el, wires: [] }
+}
+
+/**
+ * True while a modal sheet (truth table, help, memory, ...) is open.
+ * Its keys belong to the sheet, not to the circuit behind it.
+ */
+export function modalOpen(): boolean {
+  return document.querySelector('[role="dialog"]') !== null
 }
 
 export function isTyping(e: KeyboardEvent): boolean {

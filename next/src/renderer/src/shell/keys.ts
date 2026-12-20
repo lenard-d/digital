@@ -9,6 +9,6 @@ export function formatAccelerator(acc: string): string {
     : { CmdOrCtrl: 'Ctrl+', Shift: 'Shift+', Alt: 'Alt+', Ctrl: 'Ctrl+' }
   const order = isMac ? ['Ctrl', 'Alt', 'Shift', 'CmdOrCtrl'] : ['CmdOrCtrl', 'Alt', 'Shift', 'Ctrl']
   const mods = order.filter((m) => parts.includes(m)).map((m) => names[m]).join('')
-  const keyNames: Record<string, string> = { Plus: '+', Space: isMac ? 'Leertaste' : 'Space', Backspace: '⌫', Escape: 'Esc' }
+  const keyNames: Record<string, string> = { Plus: '+', Space: isMac ? 'Leertaste' : 'Space', Backspace: '⌫', Escape: 'Esc', Left: '←', Right: '→' }
   return mods + (keyNames[key] ?? key)
 }

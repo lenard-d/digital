@@ -4,14 +4,15 @@ import {
   closeDoc, copySelection, deleteSelection, newDoc, nudgeSelection, openDialog, openPath, redo, rotateSelection, run,
   runTests, save, selectAll, simCall, startSim, stopSim, undo,
 } from './actions'
-import { activeDoc, toast, useStore } from './store'
+import { activeDoc, activeMachine, toast, useStore, type MachineTab } from './store'
 import type { FolderTestFile, LibNode, Snapshot } from './protocol'
 import { t } from '../../shared/i18n'
 import { beginInsert, beginPaste, rotateFloating, useInsert } from './canvas/insert'
 import { core, dn } from './api'
 import { exportImage, exportHdl, exportZip } from './exporting'
 import { GRID } from './canvas/geometry'
-import { isTyping } from './canvas/Canvas'
+import { isTyping, modalOpen } from './canvas/Canvas'
+import { closeMachine, machineCall, openMachine, saveMachine } from './fsm/machines'
 
 const view = (detail: string): void => {
   window.dispatchEvent(new CustomEvent('dn-view', { detail }))
@@ -25,6 +26,8 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
   if (id.startsWith('openPath:')) return run(openPath(id.slice(9)))
   if (id.startsWith('help:')) return st.set({ helpFor: id.slice(5) })
   if (id.startsWith('tableExport:')) return void window.dispatchEvent(new CustomEvent('dn-table-export', { detail: id.slice(12) }))
+  const m = activeMachine()
+  if (m && runMachineCommand(id, m)) return
   switch (id) {
     case 'new': return run(newDoc())
     case 'open': return run(openDialog())
@@ -169,7 +172,7 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'speedTest':
       if (!d) return
       return run(core<{ value: number }>('analyse.speed', { docId: d.id }).then((r) => toast(t('speedResult', (r.value / 1000).toFixed(1)))))
-    case 'fsm': return st.set({ fsmOpen: { path: null } })
+    case 'fsm': return run(openMachine(null))
     case 'tableEditor': return st.set({ analysisOpen: 'new' })
     case 'openClassic':
       if (!d) return
@@ -179,8 +182,41 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'manual':
       return run(dn.openManual(st.language).then((ok: boolean) => !ok && toast(t('manualMissing'), 'error')))
     case 'welcome': return st.set({ activeId: null })
+    case 'nextTab': return switchTab(1)
+    case 'previousTab': return switchTab(-1)
     case 'settings': return void dn.openSettings('general')
     case 'about': return st.set({ shortcutsOpen: true })
+  }
+}
+
+/** Activates the tab next to the active one. The ends wrap around, as in browsers. */
+function switchTab(step: 1 | -1): void {
+  const { tabOrder, activeId, set } = useStore.getState()
+  if (!tabOrder.length) return
+  const i = activeId === null ? -1 : tabOrder.indexOf(activeId)
+  const from = i < 0 ? (step > 0 ? -1 : 0) : i
+  set({ activeId: tabOrder[(from + step + tabOrder.length) % tabOrder.length] })
+}
+
+/** File and edit commands while a state machine tab is active. Returns false for commands it leaves to the app. */
+function runMachineCommand(id: string, m: MachineTab): boolean {
+  switch (id) {
+    case 'save':
+      run(saveMachine(m))
+      return true
+    case 'saveAs':
+      run(saveMachine(m, true))
+      return true
+    case 'closeTab':
+      run(closeMachine(m))
+      return true
+    case 'undo':
+    case 'redo':
+      if (editingText()) void dn.editText(id)
+      else run(machineCall(m, id === 'undo' ? 'fsm.undo' : 'fsm.redo'))
+      return true
+    default:
+      return false
   }
 }
 
@@ -216,6 +252,8 @@ function matches(acc: string, e: KeyboardEvent): boolean {
     case 'Plus': return k === '+' || k === '=' || code === 'NumpadAdd' || code === 'BracketRight'
     case '-': return k === '-' || code === 'Minus' || code === 'NumpadSubtract' || code === 'Slash'
     case '/': return k === '/' || code === 'Slash' || (k === '7' && e.shiftKey)
+    case 'Left': return e.key === 'ArrowLeft'
+    case 'Right': return e.key === 'ArrowRight'
     default:
       if (/^[0-9]$/.test(key)) return code === `Digit${key}`
       return code === `Key${key.toUpperCase()}` || k === key.toLowerCase()
@@ -247,7 +285,7 @@ export function installShortcuts(): () => void {
       else runCommand(id)
       return
     }
-    if (isTyping(e)) return
+    if (isTyping(e) || modalOpen()) return
     const d = activeDoc()
     if (!d) return
     const sim = !!d.sim

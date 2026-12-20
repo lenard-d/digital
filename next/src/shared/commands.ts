@@ -11,6 +11,7 @@ export type CommandId =
   | 'find' | 'circuitSettings'
   | 'zoomIn' | 'zoomOut' | 'fit' | 'actualSize'
   | 'togglePalette' | 'toggleInspector' | 'togglePanel' | 'presentation' | 'commandPalette'
+  | 'nextTab' | 'previousTab'
   | 'simStart' | 'simMicro' | 'simStop' | 'simStep' | 'simRunToBreak' | 'simClock'
   | 'runTests' | 'values' | 'graph'
   | 'truthTable' | 'stats' | 'pathLen' | 'speedTest' | 'fsm' | 'tableEditor' | 'expression' | 'openClassic'
@@ -113,6 +114,9 @@ export const MENUS: MenuSpec[] = [
       { id: 'togglePanel', label: 'togglePanel', accelerator: 'CmdOrCtrl+J' },
       { id: 'reloadLibrary', label: 'reloadLibrary' },
       { id: 'presentation', label: 'presentation', accelerator: 'CmdOrCtrl+Shift+P' },
+      'separator',
+      { id: 'nextTab', label: 'nextTab', accelerator: 'CmdOrCtrl+Alt+Right' },
+      { id: 'previousTab', label: 'previousTab', accelerator: 'CmdOrCtrl+Alt+Left' },
     ],
   },
   {

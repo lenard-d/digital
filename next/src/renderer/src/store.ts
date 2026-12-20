@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { TruthTableResult, Display, FolderTestFile, ElementInfo, IoDevice, LibNode, SimFrame, Snapshot, TestResults, WireInfo } from './protocol'
+import type { Fsm, TruthTableResult, Display, FolderTestFile, ElementInfo, IoDevice, LibNode, SimFrame, Snapshot, TestResults, WireInfo } from './protocol'
 import type { View } from './canvas/geometry'
 import { appendValues, resetValues } from './panels/values'
 
@@ -43,12 +43,23 @@ export type DocState = {
   library: LibNode | null
 }
 
+/** A state machine (.fsm) open in its own tab. Its tab id is negative, so it never equals a circuit's docId. */
+export type MachineTab = {
+  id: number
+  fsm: Fsm
+  /** Pan and zoom of the editor, kept while other tabs are shown. */
+  view: { x: number; y: number; scale: number }
+}
+
 export type PanelTab = 'tests' | 'values' | 'io' | 'displays'
 
 export type Toast = { id: number; text: string; tone: 'info' | 'error'; action?: { label: string; run: () => void } }
 
 type Store = {
   docs: DocState[]
+  machines: MachineTab[]
+  /** Tab ids (circuit docIds and machine ids) in the order of the tab bar. */
+  tabOrder: number[]
   activeId: number | null
   paletteOpen: boolean
   inspectorOpen: boolean
@@ -60,7 +71,6 @@ type Store = {
   analysisOpen: 'circuit' | 'new' | 'expression' | 'table' | null
   /** Table shown when analysisOpen is 'table', for example from a state machine or a .tru file. */
   analysisTable: (TruthTableResult & { tableId: number }) | null
-  fsmOpen: { path: string | null } | null
   shortcutsOpen: boolean
   statsOpen: boolean
   showGrid: boolean
@@ -80,11 +90,16 @@ type Store = {
   setDoc: (id: number, f: (d: DocState) => Partial<DocState>) => void
   addDoc: (s: Snapshot) => void
   removeDoc: (id: number) => void
+  addMachine: (m: MachineTab) => void
+  setMachine: (id: number, f: (m: MachineTab) => Partial<MachineTab>) => void
+  removeMachine: (id: number) => void
   set: (p: Partial<Store>) => void
 }
 
 export const useStore = create<Store>((set) => ({
   docs: [],
+  machines: [],
+  tabOrder: [],
   activeId: null,
   paletteOpen: true,
   inspectorOpen: true,
@@ -94,7 +109,6 @@ export const useStore = create<Store>((set) => ({
   commandOpen: false,
   analysisOpen: null,
   analysisTable: null,
-  fsmOpen: null,
   shortcutsOpen: false,
   statsOpen: false,
   showGrid: true,
@@ -118,18 +132,33 @@ export const useStore = create<Store>((set) => ({
         ...s.docs,
         { id: snapshot.docId, snapshot, selection: EMPTY_SEL, view: null, sim: null, error: null, tests: null, library: null },
       ],
+      tabOrder: [...s.tabOrder, snapshot.docId],
       activeId: snapshot.docId,
     }))
   },
-  removeDoc: (id) =>
-    set((s) => {
-      const i = s.docs.findIndex((d) => d.id === id)
-      const docs = s.docs.filter((d) => d.id !== id)
-      const next = docs[Math.min(i, docs.length - 1)]
-      return { docs, activeId: s.activeId === id ? (next?.id ?? null) : s.activeId }
-    }),
+  removeDoc: (id) => set((s) => ({ docs: s.docs.filter((d) => d.id !== id), ...withoutTab(s, id) })),
+  addMachine: (m) => set((s) => ({ machines: [...s.machines, m], tabOrder: [...s.tabOrder, m.id], activeId: m.id })),
+  setMachine: (id, f) => set((s) => ({ machines: s.machines.map((m) => (m.id === id ? { ...m, ...f(m) } : m)) })),
+  removeMachine: (id) => set((s) => ({ machines: s.machines.filter((m) => m.id !== id), ...withoutTab(s, id) })),
   set: (p) => set(p),
 }))
+
+/** Removes a tab from the order; if it was active, its neighbor becomes active. */
+function withoutTab(s: { tabOrder: number[]; activeId: number | null }, id: number): { tabOrder: number[]; activeId: number | null } {
+  const i = s.tabOrder.indexOf(id)
+  const tabOrder = s.tabOrder.filter((x) => x !== id)
+  if (s.activeId !== id) return { tabOrder, activeId: s.activeId }
+  return { tabOrder, activeId: tabOrder[Math.min(i, tabOrder.length - 1)] ?? null }
+}
+
+export const activeMachine = (): MachineTab | undefined => {
+  const s = useStore.getState()
+  return s.machines.find((m) => m.id === s.activeId)
+}
+
+export function useActiveMachine(): MachineTab | undefined {
+  return useStore((s) => s.machines.find((m) => m.id === s.activeId))
+}
 
 export const activeDoc = (): DocState | undefined => {
   const s = useStore.getState()

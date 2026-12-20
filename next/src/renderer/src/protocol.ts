@@ -151,3 +151,18 @@ export type KMap = {
   headerLeft: string[]
   covers: { row: number; col: number; w: number; h: number; color: number }[]
 }
+
+/** A state of a state machine (.fsm), as the sidecar describes it. */
+export type FsmState = { name: string; number: number; values: string; initial: boolean; defaultDC: boolean; x: number; y: number; r: number }
+/** A transition between two states; x and y is the handle of its curve. */
+export type FsmTransition = { from: number; to: number; condition: string; values: string; x: number; y: number }
+/** A state machine open in the sidecar. */
+export type Fsm = {
+  fsmId: number
+  file: string | null
+  modified: boolean
+  canUndo: boolean
+  canRedo: boolean
+  states: FsmState[]
+  transitions: FsmTransition[]
+}

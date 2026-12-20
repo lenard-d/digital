@@ -31,7 +31,8 @@ test('dragging a part moves it, also when zoomed out', async () => {
   await place(win, 'And', 400, 300)
   await place(win, 'Or', 400, 450)
   for (let i = 0; i < 4; i++) await command(app, 'zoomOut')
-  expect((await doc(win)).view.scale).toBeLessThan(0.5)
+  // command() returns when the message is sent, so wait for the last zoom step to land
+  await expect.poll(async () => (await doc(win)).view.scale).toBeLessThan(0.5)
   const before = (await doc(win)).snapshot.elements[0]
   const c = await center(win, 0)
   await drag(win, c, { x: c.x + 60, y: c.y + 40 })
@@ -91,6 +92,48 @@ test('truth table: type outputs, see the expression, create the circuit', async 
   await win.keyboard.type('Y = A B + !C')
   await win.keyboard.press('Enter')
   await expect(win.locator('.tab')).toHaveCount(2)
+  await quit(app)
+})
+
+test('keys in an open sheet do not reach the circuit behind it', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  await place(win, 'In', 200, 200)
+  await clickElement(win, 0)
+  await command(app, 'tableEditor')
+  // A click on the K-map leaves no focused control, so the keys go to the page.
+  await win.locator('.analysis .segmented button').nth(1).click()
+  await win.locator('.analysis').click({ position: { x: 300, y: 300 } })
+  for (const k of [' ', 'Backspace', 'r']) await win.keyboard.press(k)
+  await win.waitForTimeout(300)
+  await expect(win.locator('.simbar')).toHaveCount(0)
+  expect((await doc(win)).snapshot.elements.length).toBe(1)
+
+  await win.keyboard.press('Escape')
+  await expect(win.locator('.analysis')).toHaveCount(0)
+  await win.keyboard.press(' ')
+  await expect(win.locator('.simbar')).toBeVisible()
+  await quit(app)
+})
+
+test('single-key menu shortcuts only run from a menu click, not from typed keys', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  await win.locator('.canvas').waitFor()
+  await expect.poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu()!.getMenuItemById('simStart')!.enabled)).toBe(true)
+  // On macOS the menu gets keys the page did not handle, such as Space typed into a text field.
+  const clickSimStart = (triggeredByAccelerator: boolean): Promise<void> =>
+    app.evaluate(({ Menu, BrowserWindow }, byKey) => {
+      Menu.getApplicationMenu()!.getMenuItemById('simStart')!.click({ triggeredByAccelerator: byKey }, BrowserWindow.getAllWindows()[0])
+    }, triggeredByAccelerator)
+  await clickSimStart(false)
+  await expect(win.locator('.simbar')).toBeVisible()
+  await command(app, 'simStop')
+  await expect(win.locator('.simbar')).toHaveCount(0)
+  await clickSimStart(true)
+  // the simulation starts within this time when the shortcut is not ignored
+  await win.waitForTimeout(1500)
+  await expect(win.locator('.simbar')).toHaveCount(0)
   await quit(app)
 })
 
@@ -168,9 +211,63 @@ test('state machine: add states, connect them, create the truth table', async ()
   await win.locator('.fsm-props input').nth(2).press('Enter')
   await expect(win.locator('.fsm-values')).toContainText('Y=1')
   await win.screenshot({ path: 'test-results/fsm.png' })
-  await win.locator('.fsm-sheet button.primary').click()
+  await win.locator('.titlebar .toolbar button.primary').click()
   await expect(win.locator('.analysis .data-table')).toBeVisible()
   await expect(win.locator('.analysis')).toContainText('Y')
+  await quit(app)
+})
+
+test('state machine file: the add button places a free state and focuses its name', async () => {
+  const { app, win } = await launch()
+  await command(app, 'openPath', require('node:path').resolve(__dirname, '../../src/main/fsm/rotDecoderMoore.fsm'))
+  await expect(win.locator('.fsm-state')).toHaveCount(11)
+  await win.locator('.titlebar .toolbar button', { hasText: /Zustand hinzufügen|Add State/ }).click()
+  await expect(win.locator('.fsm-state')).toHaveCount(12)
+  // the new state does not cover another one
+  const circles = await win.locator('.fsm-state .fsm-circle').evaluateAll((cs) =>
+    cs.map((c) => ({ x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')), r: Number(c.getAttribute('r')) })),
+  )
+  const added = circles[circles.length - 1]
+  for (const c of circles.slice(0, -1)) expect(Math.hypot(added.x - c.x, added.y - c.y)).toBeGreaterThanOrEqual(c.r + added.r)
+  // its name can be typed at once
+  const name = win.locator('.fsm-props input').first()
+  await expect(name).toBeFocused()
+  await win.keyboard.type('neu')
+  await win.keyboard.press('Enter')
+  await expect(win.locator('.fsm-name').last()).toHaveText('neu')
+  await quit(app)
+})
+
+test('state machine files open in their own tabs next to circuits', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  await win.locator('.tab').first().waitFor()
+  const file = require('node:path').resolve(__dirname, '../../src/main/fsm/rotDecoderMoore.fsm')
+  await command(app, 'openPath', file)
+  await expect(win.locator('.tab')).toHaveCount(2)
+  await expect(win.locator('.tab.active')).toContainText('rotDecoderMoore.fsm')
+  await expect(win.locator('.fsm-state')).toHaveCount(11)
+  // no sheet over the window: the circuit tab is one click away
+  await win.locator('.tab').first().click()
+  await expect(win.locator('.canvas')).toBeVisible()
+  await expect(win.locator('.fsm-editor')).toHaveCount(0)
+  await win.keyboard.press('ControlOrMeta+Alt+ArrowRight')
+  await expect(win.locator('.fsm-state')).toHaveCount(11)
+  // opening the same file again shows the open tab
+  await command(app, 'openPath', file)
+  await expect(win.locator('.tab')).toHaveCount(2)
+  // ⌘W closes the unchanged machine and shows the circuit again
+  await win.keyboard.press('ControlOrMeta+w')
+  await expect(win.locator('.tab')).toHaveCount(1)
+  await expect(win.locator('.canvas')).toBeVisible()
+  // an edit marks the tab as changed, ⌘Z undoes it
+  await command(app, 'openPath', file)
+  await win.locator('.titlebar .toolbar button', { hasText: /Zustand hinzufügen|Add State/ }).click()
+  await expect(win.locator('.fsm-state')).toHaveCount(12)
+  await expect(win.locator('.tab.active')).toHaveClass(/modified/)
+  await win.locator('.fsm-canvas').click({ position: { x: 5, y: 5 } })
+  await win.keyboard.press('ControlOrMeta+z')
+  await expect(win.locator('.fsm-state')).toHaveCount(11)
   await quit(app)
 })
 

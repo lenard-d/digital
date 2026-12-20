@@ -636,7 +636,8 @@ public final class Simulation implements StatusInterface {
             PinException e = (PinException) cause;
             if (e.getVisualElement() != null)
                 items.add(e.getVisualElement());
-            if (e.getNet() != null)
+            // nets inside embedded circuits keep no wires
+            if (e.getNet() != null && e.getNet().getWires() != null)
                 items.addAll(e.getNet().getWires());
         } else if (cause instanceof BurnException) {
             addWires(c, ((BurnException) cause).getValues(), items);

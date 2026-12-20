@@ -15,7 +15,7 @@ export function StatsSheet({ doc }: { doc: DocState }): React.JSX.Element {
   }, [doc.id])
   return (
     <div className="sheet-backdrop" onPointerDown={close} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <div className="sheet stats" role="dialog" aria-label={t('statsTitle')} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="sheet stats" role="dialog" tabIndex={-1} aria-label={t('statsTitle')} onPointerDown={(e) => e.stopPropagation()}>
         <header>
           <h2>{t('statsTitle')}</h2>
           <span className="spacer" />

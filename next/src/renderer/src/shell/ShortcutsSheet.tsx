@@ -21,7 +21,7 @@ export function ShortcutsSheet(): React.JSX.Element {
   const cmds = allCommands().filter((c) => c.accelerator)
   return (
     <div className="sheet-backdrop" onPointerDown={close} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <div className="sheet shortcuts" role="dialog" aria-label={t('shortcuts')} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="sheet shortcuts" role="dialog" tabIndex={-1} aria-label={t('shortcuts')} onPointerDown={(e) => e.stopPropagation()}>
         <header>
           <h2>{t('shortcuts')}</h2>
           <button type="button" autoFocus onClick={close}>{t('close')}</button>

@@ -144,6 +144,8 @@ kbd {
   height: 100%;
   display: grid;
   grid-template-rows: var(--titlebar-h) 1fr auto;
+  /* minmax(0, …): many tabs must not make the window content wider than the window */
+  grid-template-columns: minmax(0, 1fr);
   background: var(--bg-sidebar);
   opacity: 0;
 }
@@ -165,14 +167,31 @@ kbd {
 }
 
 .tabs {
+  -webkit-app-region: no-drag;
   display: flex;
   align-items: center;
   gap: 2px;
   min-width: 0;
-  flex: 1;
-  overflow: hidden;
+  height: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+/* fade out the side where tabs are hidden */
+.tabs[data-more-left='true'] {
+  mask-image: linear-gradient(to right, transparent, #000 32px);
+}
+.tabs[data-more-right='true'] {
+  mask-image: linear-gradient(to left, transparent, #000 32px);
+}
+.tabs[data-more-left='true'][data-more-right='true'] {
+  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
 }
 .tab {
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -247,12 +266,14 @@ kbd {
   color: var(--fg-muted);
   width: 26px;
   padding: 0;
+  flex: none;
 }
 
 .toolbar {
   display: flex;
   gap: var(--space-2);
   align-items: center;
+  margin-left: auto;
 }
 .tool {
   height: 28px;
@@ -912,6 +933,11 @@ input.readonly {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-raised);
 }
+/* Sheets take focus on a click inside, so Escape and their keys stay with them. */
+[role='dialog']:focus {
+  outline: none;
+}
+
 .sheet {
   width: min(960px, calc(100vw - 48px));
   max-height: calc(100vh - 110px);
@@ -1522,18 +1548,15 @@ input.readonly {
   background: var(--fg-faint);
 }
 /* ---------- state machine editor ---------- */
-.fsm-backdrop {
-  padding-top: 24px;
-}
-.fsm-sheet {
-  width: calc(100vw - 48px);
-  height: calc(100vh - 48px);
-  max-height: none;
+.fsm-editor {
+  flex: 1;
+  display: flex;
+  min-height: 0;
 }
 .fsm-body {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 280px;
+  grid-template-columns: minmax(0, 1fr) var(--inspector-w);
   min-height: 0;
 }
 .fsm-canvas-wrap {
@@ -1549,6 +1572,7 @@ input.readonly {
   font-family: var(--font-ui);
 }
 .fsm-props {
+  background: var(--bg-sidebar);
   border-left: 1px solid var(--border);
   padding: var(--space-3);
   overflow-y: auto;
