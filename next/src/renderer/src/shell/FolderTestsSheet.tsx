@@ -13,7 +13,7 @@ export function FolderTestsSheet(): React.JSX.Element | null {
   const withTests = files?.filter((f) => f.status !== 'unknown').length ?? 0
   return (
     <div className="sheet-backdrop" onPointerDown={close} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <div className="sheet" role="dialog" aria-label={t('folderTestsTitle', ft.folder)} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" tabIndex={-1} aria-label={t('folderTestsTitle', ft.folder)} onPointerDown={(e) => e.stopPropagation()}>
         <header>
           <h2>{t('folderTestsTitle', ft.folder.split(/[\\/]/).pop() ?? '')}</h2>
           <span className="spacer" />

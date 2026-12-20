@@ -104,7 +104,7 @@ export function AnalysisView({ doc, mode }: { doc: DocState | undefined; mode: S
   const title = mode === 'circuit' ? t('analysisTitle') : t('tableTitle')
   return (
     <div className="sheet-backdrop" onPointerDown={close} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <div className="sheet analysis" role="dialog" aria-label={title} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="sheet analysis" role="dialog" tabIndex={-1} aria-label={title} onPointerDown={(e) => e.stopPropagation()}>
         <header>
           <h2>{title}</h2>
           <div className="segmented" role="tablist">

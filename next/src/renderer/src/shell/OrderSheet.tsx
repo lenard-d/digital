@@ -32,7 +32,7 @@ export function OrderSheet({ doc, kind }: { doc: DocState; kind: 'inputs' | 'out
   const title = t(kind === 'inputs' ? 'orderInputs' : kind === 'outputs' ? 'orderOutputs' : 'orderMeasurements').replace(/\s*…$/, '')
   return (
     <div className="sheet-backdrop" onPointerDown={close} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <div className="sheet order-sheet" role="dialog" aria-label={title} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="sheet order-sheet" role="dialog" tabIndex={-1} aria-label={title} onPointerDown={(e) => e.stopPropagation()}>
         <header>
           <h2>{title}</h2>
           <span className="spacer" />

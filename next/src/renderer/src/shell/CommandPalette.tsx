@@ -56,7 +56,7 @@ export function CommandPalette(): React.JSX.Element {
   let lastKind = ''
   return (
     <div className="sheet-backdrop" onPointerDown={close}>
-      <div className="command-palette" role="dialog" aria-label={t('commandPalette')} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="command-palette" role="dialog" tabIndex={-1} aria-label={t('commandPalette')} onPointerDown={(e) => e.stopPropagation()}>
         <input
           autoFocus
           value={q}

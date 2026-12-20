@@ -11,7 +11,7 @@ import { beginInsert, beginPaste, rotateFloating, useInsert } from './canvas/ins
 import { core, dn } from './api'
 import { exportImage, exportHdl, exportZip } from './exporting'
 import { GRID } from './canvas/geometry'
-import { isTyping } from './canvas/Canvas'
+import { isTyping, modalOpen } from './canvas/Canvas'
 import { closeMachine, machineCall, openMachine, saveMachine } from './fsm/machines'
 
 const view = (detail: string): void => {
@@ -285,7 +285,7 @@ export function installShortcuts(): () => void {
       else runCommand(id)
       return
     }
-    if (isTyping(e)) return
+    if (isTyping(e) || modalOpen()) return
     const d = activeDoc()
     if (!d) return
     const sim = !!d.sim

@@ -30,7 +30,7 @@ export function ComponentHelp({ name }: { name: string }): React.JSX.Element {
 
   return (
     <div className="sheet-backdrop" onPointerDown={close} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <div className="sheet help-sheet" role="dialog" aria-label={t('componentHelp')} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="sheet help-sheet" role="dialog" tabIndex={-1} aria-label={t('componentHelp')} onPointerDown={(e) => e.stopPropagation()}>
         <header>
           <h2>{t('componentHelp')}</h2>
           <button type="button" onClick={close}>{t('close')}</button>

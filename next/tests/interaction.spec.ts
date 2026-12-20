@@ -94,6 +94,27 @@ test('truth table: type outputs, see the expression, create the circuit', async 
   await quit(app)
 })
 
+test('keys in an open sheet do not reach the circuit behind it', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  await place(win, 'In', 200, 200)
+  await clickElement(win, 0)
+  await command(app, 'tableEditor')
+  // A click on the K-map leaves no focused control, so the keys go to the page.
+  await win.locator('.analysis .segmented button').nth(1).click()
+  await win.locator('.analysis').click({ position: { x: 300, y: 300 } })
+  for (const k of [' ', 'Backspace', 'r']) await win.keyboard.press(k)
+  await win.waitForTimeout(300)
+  await expect(win.locator('.simbar')).toHaveCount(0)
+  expect((await doc(win)).snapshot.elements.length).toBe(1)
+
+  await win.keyboard.press('Escape')
+  await expect(win.locator('.analysis')).toHaveCount(0)
+  await win.keyboard.press(' ')
+  await expect(win.locator('.simbar')).toBeVisible()
+  await quit(app)
+})
+
 test('wires: drag from a wire makes a branch; small parts move', async () => {
   const { app, win } = await launch()
   await command(app, 'new')

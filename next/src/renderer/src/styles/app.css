@@ -933,6 +933,11 @@ input.readonly {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-raised);
 }
+/* Sheets take focus on a click inside, so Escape and their keys stay with them. */
+[role='dialog']:focus {
+  outline: none;
+}
+
 .sheet {
   width: min(960px, calc(100vw - 48px));
   max-height: calc(100vh - 110px);

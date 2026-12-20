@@ -37,7 +37,7 @@ export function MemorySheet({ doc, element }: { doc: DocState; element: number }
   if (mem) for (let i = 0; i < mem.words.length; i += PER_ROW) rows.push(mem.words.slice(i, i + PER_ROW))
   return (
     <div className="sheet-backdrop" onPointerDown={close} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <div className="sheet memory-sheet" role="dialog" aria-label={t('memoryTitle', mem?.label ?? '')} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="sheet memory-sheet" role="dialog" tabIndex={-1} aria-label={t('memoryTitle', mem?.label ?? '')} onPointerDown={(e) => e.stopPropagation()}>
         <header>
           <h2>{t('memoryTitle', mem?.label ?? '')}</h2>
           <span className="muted small">{mem && `${mem.size} × ${mem.dataBits} Bit`}</span>
