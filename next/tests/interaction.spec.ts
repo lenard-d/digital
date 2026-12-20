@@ -31,7 +31,8 @@ test('dragging a part moves it, also when zoomed out', async () => {
   await place(win, 'And', 400, 300)
   await place(win, 'Or', 400, 450)
   for (let i = 0; i < 4; i++) await command(app, 'zoomOut')
-  expect((await doc(win)).view.scale).toBeLessThan(0.5)
+  // command() returns when the message is sent, so wait for the last zoom step to land
+  await expect.poll(async () => (await doc(win)).view.scale).toBeLessThan(0.5)
   const before = (await doc(win)).snapshot.elements[0]
   const c = await center(win, 0)
   await drag(win, c, { x: c.x + 60, y: c.y + 40 })
