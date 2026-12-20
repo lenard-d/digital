@@ -174,6 +174,27 @@ test('state machine: add states, connect them, create the truth table', async ()
   await quit(app)
 })
 
+test('state machine file: the add button places a free state and focuses its name', async () => {
+  const { app, win } = await launch()
+  await command(app, 'openPath', require('node:path').resolve(__dirname, '../../src/main/fsm/rotDecoderMoore.fsm'))
+  await expect(win.locator('.fsm-state')).toHaveCount(11)
+  await win.locator('.fsm-sheet header button', { hasText: /Zustand hinzufügen|Add State/ }).click()
+  await expect(win.locator('.fsm-state')).toHaveCount(12)
+  // the new state does not cover another one
+  const circles = await win.locator('.fsm-state .fsm-circle').evaluateAll((cs) =>
+    cs.map((c) => ({ x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')), r: Number(c.getAttribute('r')) })),
+  )
+  const added = circles[circles.length - 1]
+  for (const c of circles.slice(0, -1)) expect(Math.hypot(added.x - c.x, added.y - c.y)).toBeGreaterThanOrEqual(c.r + added.r)
+  // its name can be typed at once
+  const name = win.locator('.fsm-props input').first()
+  await expect(name).toBeFocused()
+  await win.keyboard.type('neu')
+  await win.keyboard.press('Enter')
+  await expect(win.locator('.fsm-name').last()).toHaveText('neu')
+  await quit(app)
+})
+
 test('settings open in their own window; custom parts have symbols; ⌘W closes an empty window', async () => {
   const { app, win } = await launch()
   await command(app, 'openPath', require('node:path').resolve(__dirname, '../../src/main/dig/combinatorial/Adder8bit.dig'))

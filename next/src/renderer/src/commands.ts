@@ -179,9 +179,20 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'manual':
       return run(dn.openManual(st.language).then((ok: boolean) => !ok && toast(t('manualMissing'), 'error')))
     case 'welcome': return st.set({ activeId: null })
+    case 'nextTab': return switchTab(1)
+    case 'previousTab': return switchTab(-1)
     case 'settings': return void dn.openSettings('general')
     case 'about': return st.set({ shortcutsOpen: true })
   }
+}
+
+/** Activates the tab next to the active one. The ends wrap around, as in browsers. */
+function switchTab(step: 1 | -1): void {
+  const { docs, activeId, set } = useStore.getState()
+  if (!docs.length) return
+  const i = docs.findIndex((d) => d.id === activeId)
+  const from = i < 0 ? (step > 0 ? -1 : 0) : i
+  set({ activeId: docs[(from + step + docs.length) % docs.length].id })
 }
 
 function editingText(): boolean {
@@ -216,6 +227,8 @@ function matches(acc: string, e: KeyboardEvent): boolean {
     case 'Plus': return k === '+' || k === '=' || code === 'NumpadAdd' || code === 'BracketRight'
     case '-': return k === '-' || code === 'Minus' || code === 'NumpadSubtract' || code === 'Slash'
     case '/': return k === '/' || code === 'Slash' || (k === '7' && e.shiftKey)
+    case 'Left': return e.key === 'ArrowLeft'
+    case 'Right': return e.key === 'ArrowRight'
     default:
       if (/^[0-9]$/.test(key)) return code === `Digit${key}`
       return code === `Key${key.toUpperCase()}` || k === key.toLowerCase()

@@ -15,7 +15,7 @@ export function useMenuSync(): void {
       const sel = !!d && d.selection.elements.length + d.selection.wires.length > 0
       const editable = has && !sim
       const enabled: Record<string, boolean> = {
-        save: has, saveAs: has, closeTab: true,
+        save: has, saveAs: has, closeTab: true, nextTab: s.docs.length > (has ? 1 : 0), previousTab: s.docs.length > (has ? 1 : 0),
         exportSvg: has, exportPng: has, exportPngLarge: has, exportVhdl: has, exportVerilog: has,
         undo: editable && !!d?.snapshot.canUndo, redo: editable && !!d?.snapshot.canRedo,
         cut: editable && sel, copy: has && sel, paste: editable, duplicate: editable && sel, delete: editable && sel,

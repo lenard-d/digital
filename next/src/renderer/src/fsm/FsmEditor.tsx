@@ -12,6 +12,8 @@ type Fsm = { fsmId: number; file: string | null; modified: boolean; canUndo: boo
 type P = { x: number; y: number }
 type Sel = { kind: 'state' | 'trans'; i: number } | null
 
+/** Radius of a new state, as in Digital (State.DEFAULT_RAD). */
+const STATE_R = 70
 /** Movement that turns a press into a drag. */
 const DRAG_PX = 4
 /** Outer part of a state's circle that starts a transition instead of moving the state. */
@@ -36,6 +38,8 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
   }
   const [fsm, setFsm] = useState<Fsm | null>(null)
   const [sel, setSel] = useState<Sel>(null)
+  /** Index of the state added last; its name field gets the focus. */
+  const [added, setAdded] = useState<number | null>(null)
   const [g, setG] = useState<Gesture>({ type: 'none' })
   const [offset, setOffset] = useState<P>({ x: 400, y: 300 })
   const [scale, setScale] = useState(0.8)
@@ -48,6 +52,30 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
 
   const id = fsm?.fsmId
   const editOp = (op: string, params: Record<string, unknown>): void => run(core<Fsm>('fsm.edit', { fsmId: id, op, ...params }).then(setFsm))
+
+  /** Adds a state at p and selects it, so its name can be typed at once. */
+  const addState = (p: P): void => {
+    if (!fsm) return
+    editOp('addState', { x: p.x, y: p.y })
+    setSel({ kind: 'state', i: fsm.states.length })
+    setAdded(fsm.states.length)
+  }
+
+  /** Free place for a new state: the middle of the visible area, or the nearest free spot around it. */
+  const freeSpot = (): P => {
+    const r = svgRef.current!.getBoundingClientRect()
+    const center = { x: (r.width / 2 - offset.x) / scale, y: (r.height / 2 - offset.y) / scale }
+    const states = fsm?.states ?? []
+    const gap = 2.5 * (states[0]?.r ?? STATE_R)
+    const free = (p: P): boolean => states.every((s) => Math.hypot(p.x - s.x, p.y - s.y) >= gap)
+    for (let ring = 0; ring < 12; ring++)
+      for (let k = 0; k < Math.max(1, ring * 6); k++) {
+        const a = (2 * Math.PI * k) / Math.max(1, ring * 6)
+        const p = { x: center.x + ring * gap * Math.cos(a), y: center.y + ring * gap * Math.sin(a) }
+        if (free(p)) return p
+      }
+    return center
+  }
 
   const world = (e: { clientX: number; clientY: number }): P => {
     const r = svgRef.current!.getBoundingClientRect()
@@ -68,6 +96,7 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
   const onDown = (e: React.PointerEvent): void => {
     if (!fsm) return
     ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
+    setAdded(null)
     const p = world(e)
     if (e.button === 1 || e.altKey) {
       setG({ type: 'pan', sx: e.clientX, sy: e.clientY, ox: offset.x, oy: offset.y })
@@ -171,6 +200,7 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
         <header>
           <h2>{t('fsmTitle')}{fsm?.file ? ` · ${fsm.file.split(/[\\/]/).pop()}` : ''}{fsm?.modified ? ' •' : ''}</h2>
           <span className="spacer" />
+          <button type="button" onClick={() => addState(freeSpot())} disabled={!fsm}>{t('fsmAddState')}</button>
           <button type="button" onClick={() => run(core<Fsm>('fsm.undo', { fsmId: id }).then(setFsm))} disabled={!fsm?.canUndo}>{t('undo')}</button>
           <button type="button" onClick={() => void save(false)}>{t('save')}</button>
           <button type="button" onClick={() => void save(true)}>{t('saveAs')}</button>
@@ -190,7 +220,7 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
               onPointerUp={onUp}
               onDoubleClick={(e) => {
                 const p = world(e)
-                if (!stateAt(p) && transAt(p) < 0) editOp('addState', { x: p.x, y: p.y })
+                if (!stateAt(p) && transAt(p) < 0) addState(p)
               }}
               onWheel={(e) => {
                 if (e.ctrlKey || e.metaKey) {
@@ -253,7 +283,7 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
           </div>
           <aside className="fsm-props">
             {selState && sel && (
-              <StateProps key={`s${sel.i}`} s={selState} onChange={(v) => editOp('updateState', { index: sel.i, ...v })} />
+              <StateProps key={`s${sel.i}`} s={selState} isNew={sel.i === added} onChange={(v) => editOp('updateState', { index: sel.i, ...v })} />
             )}
             {selTrans && sel && (
               <TransProps
@@ -295,7 +325,7 @@ function toward(s: FState, c: P): P {
   return { x: s.x + (dx / l) * s.r, y: s.y + (dy / l) * s.r }
 }
 
-function Field({ label, value, onCommit, mono }: { label: string; value: string; onCommit: (v: string) => void; mono?: boolean }): React.JSX.Element {
+function Field({ label, value, onCommit, mono, autoFocus }: { label: string; value: string; onCommit: (v: string) => void; mono?: boolean; autoFocus?: boolean }): React.JSX.Element {
   const [v, setV] = useState(value)
   useEffect(() => setV(value), [value])
   return (
@@ -305,6 +335,8 @@ function Field({ label, value, onCommit, mono }: { label: string; value: string;
         className={mono ? 'mono' : undefined}
         value={v}
         spellCheck={false}
+        autoFocus={autoFocus}
+        onFocus={(e) => autoFocus && e.target.select()}
         onChange={(e) => setV(e.target.value)}
         onBlur={() => v !== value && onCommit(v)}
         onKeyDown={(e) => e.key === 'Enter' && v !== value && onCommit(v)}
@@ -313,11 +345,11 @@ function Field({ label, value, onCommit, mono }: { label: string; value: string;
   )
 }
 
-function StateProps({ s, onChange }: { s: FState; onChange: (v: Record<string, unknown>) => void }): React.JSX.Element {
+function StateProps({ s, isNew, onChange }: { s: FState; isNew: boolean; onChange: (v: Record<string, unknown>) => void }): React.JSX.Element {
   return (
     <div className="attr-list">
       <h3>{t('fsmState')}</h3>
-      <Field label={t('fsmName')} value={s.name} onCommit={(name) => onChange({ name })} />
+      <Field label={t('fsmName')} value={s.name} onCommit={(name) => onChange({ name })} autoFocus={isNew} />
       <Field label={t('fsmNumber')} value={String(s.number)} onCommit={(n) => Number.isFinite(Number(n)) && onChange({ number: Number(n) })} />
       <Field label={t('fsmOutputs')} value={s.values} onCommit={(values) => onChange({ values })} mono />
       <p className="attr-help">{t('fsmOutputsHint')}</p>

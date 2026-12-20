@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { CloseIcon, PlusIcon } from './shell/Icon'
+import { TabStrip } from './shell/TabStrip'
 import { activeDoc, useActiveDoc, useStore, applyFrame, toast, type DocState } from './store'
 import { Canvas } from './canvas/Canvas'
 import { Palette } from './palette/Palette'
 import { Inspector } from './inspector/Inspector'
-import { applySnapshot, closeAll, docTitle, closeDoc, run, showSimError, openPath, refreshFromDisk } from './actions'
+import { applySnapshot, closeAll, run, showSimError, openPath, refreshFromDisk } from './actions'
 import { installShortcuts, runCommand } from './commands'
 import { dn, core } from './api'
 import type { SimError, SimFrame, Snapshot } from './protocol'
@@ -150,40 +150,9 @@ export function App(): React.JSX.Element {
 }
 
 function TitleBar({ docs, doc }: { docs: DocState[]; doc: DocState | undefined }): React.JSX.Element {
-  const set = useStore((s) => s.set)
   return (
     <header className="titlebar">
-      <nav className="tabs" role="tablist">
-        {docs.map((d) => (
-          <div
-            key={d.id}
-            role="tab"
-            aria-selected={d.id === doc?.id}
-            className={['tab', d.id === doc?.id ? 'active' : '', d.snapshot.modified ? 'modified' : ''].join(' ')}
-            title={d.snapshot.file ?? docTitle(d)}
-            onPointerDown={(e) => {
-              if (e.button === 0) set({ activeId: d.id })
-              if (e.button === 1) run(closeDoc(d))
-            }}
-          >
-            {d.sim && <span className="tab-sim" aria-label={t('running')} />}
-            <span className="tab-title">{docTitle(d)}</span>
-            <button
-              type="button"
-              className="tab-close"
-              aria-label={t('closeTab')}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => run(closeDoc(d))}
-            >
-              <span className="dot" aria-hidden />
-              <span className="x"><CloseIcon /></span>
-            </button>
-          </div>
-        ))}
-        <button type="button" className="tab-new" aria-label={t('new')} title={t('new')} onClick={() => runCommand('new')}>
-          <PlusIcon />
-        </button>
-      </nav>
+      <TabStrip docs={docs} activeId={doc?.id} />
       {doc && <Toolbar doc={doc} />}
     </header>
   )
