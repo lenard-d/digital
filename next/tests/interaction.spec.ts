@@ -168,7 +168,7 @@ test('state machine: add states, connect them, create the truth table', async ()
   await win.locator('.fsm-props input').nth(2).press('Enter')
   await expect(win.locator('.fsm-values')).toContainText('Y=1')
   await win.screenshot({ path: 'test-results/fsm.png' })
-  await win.locator('.fsm-sheet button.primary').click()
+  await win.locator('.titlebar .toolbar button.primary').click()
   await expect(win.locator('.analysis .data-table')).toBeVisible()
   await expect(win.locator('.analysis')).toContainText('Y')
   await quit(app)
@@ -178,7 +178,7 @@ test('state machine file: the add button places a free state and focuses its nam
   const { app, win } = await launch()
   await command(app, 'openPath', require('node:path').resolve(__dirname, '../../src/main/fsm/rotDecoderMoore.fsm'))
   await expect(win.locator('.fsm-state')).toHaveCount(11)
-  await win.locator('.fsm-sheet header button', { hasText: /Zustand hinzufügen|Add State/ }).click()
+  await win.locator('.titlebar .toolbar button', { hasText: /Zustand hinzufügen|Add State/ }).click()
   await expect(win.locator('.fsm-state')).toHaveCount(12)
   // the new state does not cover another one
   const circles = await win.locator('.fsm-state .fsm-circle').evaluateAll((cs) =>
@@ -192,6 +192,39 @@ test('state machine file: the add button places a free state and focuses its nam
   await win.keyboard.type('neu')
   await win.keyboard.press('Enter')
   await expect(win.locator('.fsm-name').last()).toHaveText('neu')
+  await quit(app)
+})
+
+test('state machine files open in their own tabs next to circuits', async () => {
+  const { app, win } = await launch()
+  await command(app, 'new')
+  await win.locator('.tab').first().waitFor()
+  const file = require('node:path').resolve(__dirname, '../../src/main/fsm/rotDecoderMoore.fsm')
+  await command(app, 'openPath', file)
+  await expect(win.locator('.tab')).toHaveCount(2)
+  await expect(win.locator('.tab.active')).toContainText('rotDecoderMoore.fsm')
+  await expect(win.locator('.fsm-state')).toHaveCount(11)
+  // no sheet over the window: the circuit tab is one click away
+  await win.locator('.tab').first().click()
+  await expect(win.locator('.canvas')).toBeVisible()
+  await expect(win.locator('.fsm-editor')).toHaveCount(0)
+  await win.keyboard.press('ControlOrMeta+Alt+ArrowRight')
+  await expect(win.locator('.fsm-state')).toHaveCount(11)
+  // opening the same file again shows the open tab
+  await command(app, 'openPath', file)
+  await expect(win.locator('.tab')).toHaveCount(2)
+  // ⌘W closes the unchanged machine and shows the circuit again
+  await win.keyboard.press('ControlOrMeta+w')
+  await expect(win.locator('.tab')).toHaveCount(1)
+  await expect(win.locator('.canvas')).toBeVisible()
+  // an edit marks the tab as changed, ⌘Z undoes it
+  await command(app, 'openPath', file)
+  await win.locator('.titlebar .toolbar button', { hasText: /Zustand hinzufügen|Add State/ }).click()
+  await expect(win.locator('.fsm-state')).toHaveCount(12)
+  await expect(win.locator('.tab.active')).toHaveClass(/modified/)
+  await win.locator('.fsm-canvas').click({ position: { x: 5, y: 5 } })
+  await win.keyboard.press('ControlOrMeta+z')
+  await expect(win.locator('.fsm-state')).toHaveCount(11)
   await quit(app)
 })
 

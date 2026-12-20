@@ -2,6 +2,7 @@ import { core, CoreError, dn } from './api'
 import { activeDoc, applyFrame, cacheItems, EMPTY_SEL, toast, useStore, type DocState, type Selection } from './store'
 import type { LibNode, SimError, SimFrame, Snapshot, TestResults } from './protocol'
 import { t } from '../../shared/i18n'
+import { confirmCloseMachine, openMachine } from './fsm/machines'
 
 function fileName(path: string | null): string {
   if (!path) return t('untitled')
@@ -36,11 +37,7 @@ export async function newDoc(): Promise<void> {
 
 export async function openPath(path: string): Promise<void> {
   const lower = path.toLowerCase()
-  if (lower.endsWith('.fsm')) {
-    useStore.setState({ fsmOpen: { path } })
-    await dn.addRecent(path)
-    return
-  }
+  if (lower.endsWith('.fsm')) return openMachine(path)
   if (lower.endsWith('.tru')) {
     const table = await core<NonNullable<ReturnType<typeof useStore.getState>['analysisTable']>>('table.open', { path })
     useStore.setState({ analysisOpen: 'table', analysisTable: table })
@@ -127,9 +124,9 @@ export async function closeDoc(d: DocState | undefined = activeDoc()): Promise<v
 }
 
 export async function closeAll(): Promise<boolean> {
-  for (const d of [...useStore.getState().docs]) {
-    if (!(await confirmClose(d))) return false
-  }
+  const { docs, machines } = useStore.getState()
+  for (const d of docs) if (!(await confirmClose(d))) return false
+  for (const m of machines) if (!(await confirmCloseMachine(m))) return false
   return true
 }
 

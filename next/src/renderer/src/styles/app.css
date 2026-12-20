@@ -1543,18 +1543,15 @@ input.readonly {
   background: var(--fg-faint);
 }
 /* ---------- state machine editor ---------- */
-.fsm-backdrop {
-  padding-top: 24px;
-}
-.fsm-sheet {
-  width: calc(100vw - 48px);
-  height: calc(100vh - 48px);
-  max-height: none;
+.fsm-editor {
+  flex: 1;
+  display: flex;
+  min-height: 0;
 }
 .fsm-body {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 280px;
+  grid-template-columns: minmax(0, 1fr) var(--inspector-w);
   min-height: 0;
 }
 .fsm-canvas-wrap {
@@ -1570,6 +1567,7 @@ input.readonly {
   font-family: var(--font-ui);
 }
 .fsm-props {
+  background: var(--bg-sidebar);
   border-left: 1px solid var(--border);
   padding: var(--space-3);
   overflow-y: auto;

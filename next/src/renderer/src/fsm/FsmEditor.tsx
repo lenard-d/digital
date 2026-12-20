@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { core, dn } from '../api'
 import { run } from '../actions'
-import { toast, useStore } from '../store'
+import { useStore, type MachineTab } from '../store'
 import { t } from '../../../shared/i18n'
-import { CloseIcon } from '../shell/Icon'
-import type { TruthTableResult } from '../protocol'
+import type { FsmState as FState, FsmTransition as FTrans } from '../protocol'
+import { machineEdit } from './machines'
 
-type FState = { name: string; number: number; values: string; initial: boolean; defaultDC: boolean; x: number; y: number; r: number }
-type FTrans = { from: number; to: number; condition: string; values: string; x: number; y: number }
-type Fsm = { fsmId: number; file: string | null; modified: boolean; canUndo: boolean; canRedo: boolean; states: FState[]; transitions: FTrans[] }
 type P = { x: number; y: number }
 type Sel = { kind: 'state' | 'trans'; i: number } | null
 
@@ -28,34 +24,26 @@ type Gesture =
   | { type: 'connect'; from: number; p: P }
 
 /**
- * Editor for finite state machines. States, transitions, conditions and outputs are edited
- * here; the transition table and the circuit come from Digital's own FSM code.
+ * Editor for a finite state machine in its own tab. States, transitions, conditions and outputs
+ * are edited here; the transition table and the circuit come from Digital's own FSM code.
+ * Saving, undo and closing are app commands (see fsm/machines.ts).
  */
-export function FsmEditor({ path }: { path: string | null }): React.JSX.Element {
-  const close = (): void => {
-    if (fsm) void core('fsm.close', { fsmId: fsm.fsmId })
-    useStore.setState({ fsmOpen: null })
-  }
-  const [fsm, setFsm] = useState<Fsm | null>(null)
+export function FsmEditor({ tab }: { tab: MachineTab }): React.JSX.Element {
+  const fsm = tab.fsm
   const [sel, setSel] = useState<Sel>(null)
   /** Index of the state added last; its name field gets the focus. */
   const [added, setAdded] = useState<number | null>(null)
   const [g, setG] = useState<Gesture>({ type: 'none' })
-  const [offset, setOffset] = useState<P>({ x: 400, y: 300 })
-  const [scale, setScale] = useState(0.8)
   const svgRef = useRef<SVGSVGElement>(null)
+  const { scale } = tab.view
+  const offset: P = { x: tab.view.x, y: tab.view.y }
+  const setView = (v: Partial<MachineTab['view']>): void => useStore.getState().setMachine(tab.id, (m) => ({ view: { ...m.view, ...v } }))
+  const setOffset = (p: P): void => setView(p)
 
-  useEffect(() => {
-    const load = path ? core<Fsm>('fsm.open', { path }) : core<Fsm>('fsm.new')
-    load.then(setFsm).catch((e: Error) => toast(e.message, 'error'))
-  }, [path])
-
-  const id = fsm?.fsmId
-  const editOp = (op: string, params: Record<string, unknown>): void => run(core<Fsm>('fsm.edit', { fsmId: id, op, ...params }).then(setFsm))
+  const editOp = (op: string, params: Record<string, unknown>): void => run(machineEdit(tab, op, params))
 
   /** Adds a state at p and selects it, so its name can be typed at once. */
   const addState = (p: P): void => {
-    if (!fsm) return
     editOp('addState', { x: p.x, y: p.y })
     setSel({ kind: 'state', i: fsm.states.length })
     setAdded(fsm.states.length)
@@ -65,7 +53,7 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
   const freeSpot = (): P => {
     const r = svgRef.current!.getBoundingClientRect()
     const center = { x: (r.width / 2 - offset.x) / scale, y: (r.height / 2 - offset.y) / scale }
-    const states = fsm?.states ?? []
+    const states = fsm.states
     const gap = 2.5 * (states[0]?.r ?? STATE_R)
     const free = (p: P): boolean => states.every((s) => Math.hypot(p.x - s.x, p.y - s.y) >= gap)
     for (let ring = 0; ring < 12; ring++)
@@ -83,7 +71,6 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
   }
 
   const stateAt = (p: P): { i: number; rim: boolean } | null => {
-    if (!fsm) return null
     for (let i = fsm.states.length - 1; i >= 0; i--) {
       const s = fsm.states[i]
       const d = Math.hypot(p.x - s.x, p.y - s.y)
@@ -91,10 +78,9 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
     }
     return null
   }
-  const transAt = (p: P): number => (fsm ? fsm.transitions.findIndex((tr) => Math.hypot(p.x - tr.x, p.y - tr.y) < 18) : -1)
+  const transAt = (p: P): number => fsm.transitions.findIndex((tr) => Math.hypot(p.x - tr.x, p.y - tr.y) < 18)
 
   const onDown = (e: React.PointerEvent): void => {
-    if (!fsm) return
     ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
     setAdded(null)
     const p = world(e)
@@ -131,7 +117,6 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
   }
 
   const onUp = (e: React.PointerEvent): void => {
-    if (!fsm) return
     const p = world(e)
     if (g.type === 'moveState') {
       const s = fsm.states[g.i]
@@ -149,66 +134,34 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
 
   const onKey = (e: React.KeyboardEvent): void => {
     const typing = (e.target as HTMLElement).tagName === 'INPUT'
-    const mod = e.metaKey || e.ctrlKey
-    if (mod && e.key.toLowerCase() === 'z' && !typing) {
-      run(core<Fsm>(e.shiftKey ? 'fsm.redo' : 'fsm.undo', { fsmId: id }).then(setFsm))
-      setSel(null)
-    } else if (mod && e.key.toLowerCase() === 's') {
-      void save(false)
-    } else if ((e.key === 'Backspace' || e.key === 'Delete') && !typing && sel) {
+    if ((e.key === 'Backspace' || e.key === 'Delete') && !typing && sel) {
       editOp(sel.kind === 'state' ? 'removeState' : 'removeTransition', { index: sel.i })
       setSel(null)
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && !typing) {
       if (g.type !== 'none') setG({ type: 'none' })
-      else close()
+      else setSel(null)
     } else return
     e.preventDefault()
     e.stopPropagation()
   }
 
-  const save = async (as: boolean): Promise<void> => {
-    if (!fsm) return
-    let p = fsm.file
-    if (!p || as) {
-      p = (await dn.saveDialog({ defaultPath: fsm.file ?? `${t('fsmUntitled')}.fsm`, filters: [{ name: 'FSM', extensions: ['fsm'] }] })) as string | null
-      if (!p) return
-    }
-    run(core<Fsm>('fsm.save', { fsmId: id, path: p }).then((r) => {
-      setFsm(r)
-      toast(t('savedTo', p!.split(/[\\/]/).pop()!))
-    }))
-  }
+  // The "Add State" button in the title bar asks the visible editor for a state.
+  useEffect(() => {
+    const onAdd = (): void => addState(freeSpot())
+    window.addEventListener('dn-fsm-add-state', onAdd)
+    return () => window.removeEventListener('dn-fsm-add-state', onAdd)
+  })
 
-  const openTable = (): void =>
-    run(
-      core<TruthTableResult & { tableId: number }>('fsm.table', { fsmId: id }).then((table) =>
-        useStore.setState({ analysisOpen: 'table', analysisTable: table }),
-      ),
-    )
-
-  const states = fsm?.states ?? []
+  const states = fsm.states
   const shown = (i: number): FState => {
     const s = states[i]
     return g.type === 'moveState' && g.i === i ? { ...s, x: s.x + g.dx, y: s.y + g.dy } : s
   }
   const selState = sel?.kind === 'state' ? states[sel.i] : null
-  const selTrans = sel?.kind === 'trans' ? fsm?.transitions[sel.i] : null
+  const selTrans = sel?.kind === 'trans' ? fsm.transitions[sel.i] : null
 
   return (
-    <div className="sheet-backdrop fsm-backdrop" onKeyDown={onKey}>
-      <div className="sheet fsm-sheet" role="dialog" aria-label={t('fsmTitle')} tabIndex={-1}>
-        <header>
-          <h2>{t('fsmTitle')}{fsm?.file ? ` · ${fsm.file.split(/[\\/]/).pop()}` : ''}{fsm?.modified ? ' •' : ''}</h2>
-          <span className="spacer" />
-          <button type="button" onClick={() => addState(freeSpot())} disabled={!fsm}>{t('fsmAddState')}</button>
-          <button type="button" onClick={() => run(core<Fsm>('fsm.undo', { fsmId: id }).then(setFsm))} disabled={!fsm?.canUndo}>{t('undo')}</button>
-          <button type="button" onClick={() => void save(false)}>{t('save')}</button>
-          <button type="button" onClick={() => void save(true)}>{t('saveAs')}</button>
-          <button type="button" className="primary" onClick={openTable} disabled={states.length === 0}>{t('fsmToTable')}</button>
-          <button type="button" className="icon-button" aria-label={t('close')} onClick={close}>
-            <CloseIcon />
-          </button>
-        </header>
+    <div className="fsm-editor" role="region" aria-label={t('fsmTitle')} onKeyDown={onKey}>
         <div className="fsm-body">
           <div className="fsm-canvas-wrap">
             <svg
@@ -229,8 +182,7 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
                   const ns = Math.min(3, Math.max(0.2, scale * f))
                   const sx = e.clientX - r.left
                   const sy = e.clientY - r.top
-                  setOffset({ x: sx - ((sx - offset.x) * ns) / scale, y: sy - ((sy - offset.y) * ns) / scale })
-                  setScale(ns)
+                  setView({ x: sx - ((sx - offset.x) * ns) / scale, y: sy - ((sy - offset.y) * ns) / scale, scale: ns })
                 } else setOffset({ x: offset.x - e.deltaX, y: offset.y - e.deltaY })
               }}
             >
@@ -240,7 +192,7 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
                 </marker>
               </defs>
               <g transform={`translate(${offset.x} ${offset.y}) scale(${scale})`}>
-                {fsm?.transitions.map((tr, i) => {
+                {fsm.transitions.map((tr, i) => {
                   const a = shown(tr.from)
                   const b = shown(tr.to)
                   const c = g.type === 'moveTrans' && g.i === i ? g.p : { x: tr.x, y: tr.y }
@@ -287,7 +239,7 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
             )}
             {selTrans && sel && (
               <TransProps
-                key={`t${sel.i}-${fsm?.transitions.length}`}
+                key={`t${sel.i}-${fsm.transitions.length}`}
                 tr={selTrans}
                 names={states.map((s) => s.name)}
                 onChange={(v) => editOp('updateTransition', { index: sel.i, ...v })}
@@ -296,7 +248,6 @@ export function FsmEditor({ path }: { path: string | null }): React.JSX.Element 
             {!sel && <p className="inspector-note">{t('fsmNoSelection')}</p>}
           </aside>
         </div>
-      </div>
     </div>
   )
 }

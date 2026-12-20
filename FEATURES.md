@@ -35,7 +35,7 @@ Zwei Zeilen laufen noch über die Brücke (Toolchain/IDE-Integration, Remote-Por
 | Funktion (Original) | Status | Digital Next |
 |---|---|---|
 | Neu (⌘N) | besser | Neuer Tab statt neues Fenster. Leere Schaltung zeigt, wie man anfängt. |
-| Öffnen (⌘O), auch `.fsm` und `.tru` | besser | Mehrfachauswahl, jede Datei in einem Tab; Automaten und Tabellen öffnen ihren Editor. |
+| Öffnen (⌘O), auch `.fsm` und `.tru` | besser | Mehrfachauswahl, jede Datei in einem Tab, auch Automaten; Tabellen öffnen ihren Editor. |
 | Zuletzt geöffnet | besser | Menü, Startseite mit Ordner, macOS-Dock-Liste. |
 | Sichern (⌘S), Sichern unter (⇧⌘S) | gleich | Gleiches XML wie Digital (Byte-gleich, `CompatibilityTest`). |
 | Ungesicherte Änderungen beim Schließen | besser | Pro Tab; auch unbenannte Schaltungen mit Inhalt fragen nach. |
@@ -170,7 +170,7 @@ Zwei Zeilen laufen noch über die Brücke (Toolchain/IDE-Integration, Remote-Por
 | Schaltung erzeugen (normal, NAND, NOR, 2/3 Eingänge) | gleich | |
 | Mit JK-Flip-Flops, mit LUTs | gleich | |
 | Ausdruck → Schaltung | besser | Feld im Blatt (⌥⌘E), Hilfe zu Operatoren. |
-| Endlicher Automat (FSM-Editor) | besser | Eigener Editor: Doppelklick setzt Zustand, vom Rand ziehen verbindet, Eigenschaften rechts, Undo, `.fsm` laden und sichern, Wahrheitstabelle und Schaltung daraus. Digitals Editor ordnete Zustände per Kräftesimulation; hier bleiben sie, wo man sie hinlegt. |
+| Endlicher Automat (FSM-Editor) | besser | Eigener Editor in einem Tab: "Zustand hinzufügen" oder Doppelklick setzt Zustand, vom Rand ziehen verbindet, Eigenschaften rechts, Undo, `.fsm` laden und sichern, Wahrheitstabelle und Schaltung daraus. Digitals Editor ordnete Zustände per Kräftesimulation; hier bleiben sie, wo man sie hinlegt. |
 | Schaltungsstatistik | gleich | |
 | Maximale Pfadlänge | gleich | |
 | Geschwindigkeitstest | gleich | |
