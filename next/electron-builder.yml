@@ -18,6 +18,8 @@ fileAssociations:
     mimeType: application/x-digital-circuit
 mac:
   category: public.app-category.education
+  # No spaces: GitHub renames them in release downloads, and the update files point at these names.
+  artifactName: DigitalNext-${version}-${arch}-mac.${ext}
   target:
     - target: dir
     - target: zip
@@ -35,11 +37,15 @@ mac:
       to: docu
     - from: resources/runtime
       to: runtime
+    # GPL-3.0 license text, shown before by the Windows installer
+    - from: build/license.txt
+      to: LICENSE.txt
   extendInfo:
     NSHighResolutionCapable: true
     LSMinimumSystemVersion: "12.0"
 linux:
   category: Education;Electronics
+  artifactName: DigitalNext-${version}-${arch}.${ext}
   executableName: digital-next
   desktop:
     entry:
@@ -59,7 +65,11 @@ linux:
       to: docu
     - from: resources/runtime
       to: runtime
+    # GPL-3.0 license text, shown before by the Windows installer
+    - from: build/license.txt
+      to: LICENSE.txt
 win:
+  artifactName: DigitalNext-Setup-${version}.${ext}
   target:
     - target: nsis
       arch: [x64]
@@ -74,15 +84,27 @@ win:
       to: docu
     - from: resources/runtime
       to: runtime
+    # GPL-3.0 license text, shown before by the Windows installer
+    - from: build/license.txt
+      to: LICENSE.txt
 afterPack: scripts/after-pack.cjs
+# One click: the installer installs for the current user without questions and starts the app.
+# Updates replace it the same way.
 nsis:
-  oneClick: false
+  oneClick: true
   perMachine: false
-  allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  license: build/license.txt
-publish: null
+  runAfterFinish: true
+# The packages check the newest release for update files (latest.yml, latest-mac.yml,
+# latest-linux.yml). CI uploads them with the packages; see digital-next.yml.
+publish:
+  provider: generic
+  url: https://github.com/lenard-d/digital/releases/latest/download
+# Static AppImage runtime: runs without libfuse2, which current Ubuntu does not install.
+toolsets:
+  appimage: "1.0.3"
 deb:
+  artifactName: digital-next_${version}_${arch}.${ext}
   # Electron's default dependencies plus fonts: the Java core measures text when it draws parts.
   depends:
     - libgtk-3-0

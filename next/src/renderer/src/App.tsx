@@ -21,6 +21,7 @@ import { OrderSheet } from './shell/OrderSheet'
 import { PromptSheet } from './shell/PromptSheet'
 import { MemorySheet } from './shell/MemorySheet'
 import { FolderTestsSheet } from './shell/FolderTestsSheet'
+import { UpdateNotice } from './shell/UpdateNotice'
 import { FsmEditor } from './fsm/FsmEditor'
 import { machineToTable, requestAddState } from './fsm/machines'
 import { setLanguage, t } from '../../shared/i18n'
@@ -150,6 +151,7 @@ export function App(): React.JSX.Element {
             {x.text}
           </div>
         ))}
+        <UpdateNotice />
       </div>
     </div>
   )

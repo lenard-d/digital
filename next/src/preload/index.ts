@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type { UpdateStatus } from '../shared/update'
 
 type Listener = (...args: unknown[]) => void
 
@@ -37,6 +38,10 @@ const api = {
   reveal: (path: string) => ipcRenderer.invoke('shell:reveal', path),
   openPath: (path: string) => ipcRenderer.invoke('shell:open', path),
   pathForFile: (file: File) => webUtils.getPathForFile(file),
+  updateStatus: (): Promise<UpdateStatus | null> => ipcRenderer.invoke('update:status'),
+  onUpdateStatus: (cb: (s: UpdateStatus) => void) => on('update:status', cb as Listener),
+  /** Opens the download page, or restarts to install a downloaded update. */
+  updateAct: () => ipcRenderer.invoke('update:act'),
 }
 
 // Apply the theme before the first paint, then follow changes.

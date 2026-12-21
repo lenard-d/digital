@@ -221,6 +221,7 @@ Zwei Zeilen laufen noch über die Brücke (Toolchain/IDE-Integration, Remote-Por
 | Native Menüleiste | besser | Mit Kurzbefehlen und Zustand. |
 | Befehlspalette (⌘K) | besser | Befehle, Bauteile, Beschriftungen. |
 | Fensterzustand | besser | Größe, Position, Thema bleiben. |
-| Plattformen | besser | macOS; Linux (AppImage, .deb) und Windows (Installer) gebaut; CI-Workflow für alle drei. |
+| Plattformen | besser | macOS; Linux (AppImage, .deb) und Windows (Ein-Klick-Installer) gebaut; CI installiert und startet jedes Paket. |
+| Updates | besser | Sucht beim Start nach neuen Versionen. Windows und AppImage laden und installieren sie selbst, macOS und .deb bieten den Download an. |
 | Tastatur | besser | Alle Kürzel in der Oberfläche; Ein-Tasten-Kürzel nicht in Textfeldern; ⌘A/C/V/Z in Feldern wirken auf den Text. |
 | Barrierefreiheit | besser | Rollen, Labels, Fokusrahmen, Tab-Reihenfolge ohne die lange Bauteilliste. |

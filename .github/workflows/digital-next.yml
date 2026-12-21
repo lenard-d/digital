@@ -1,16 +1,21 @@
 # Builds Digital Next for macOS, Linux and Windows.
-# Every run: Java tests, renderer tests, UI tests and packages as artifacts.
-# A tag "next-v*" also creates a draft release with the packages. No secrets are needed;
-# the macOS app is signed ad hoc (unsigned for Gatekeeper).
+# Every run: Java tests, renderer tests, UI tests, packages as artifacts and a start test
+# that installs each package and starts it once.
+# A tag "next-v*" also creates a draft release with the packages and their update files
+# (latest*.yml, *.blockmap). Published, it is the update source of all installed apps.
+# No secrets are needed; the macOS app is signed ad hoc (unsigned for Gatekeeper).
 name: Digital Next
 
 # Runs on master, on release tags, on pull requests and by hand.
 # Feature branches are tested through their pull request.
+# Changes to documentation only (Markdown, docs/) start no run. Tags always run.
 on:
   push:
     branches: [master]
     tags: ['next-v*']
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 permissions:
@@ -91,12 +96,41 @@ jobs:
             next/dist/*.AppImage
             next/dist/*.deb
             next/dist/*.exe
+            next/dist/latest*.yml
+            next/dist/*.blockmap
           if-no-files-found: error
+
+  start:
+    name: Start test (${{ matrix.os }})
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: next/scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: digital-next-${{ runner.os }}
+          path: packages
+      - name: Linux like a fresh Ubuntu desktop (sandbox restriction on, no libfuse2)
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+          sudo apt-get remove -y libfuse2t64 libfuse2 || true
+      - name: Install, start, find the test update
+        run: node next/scripts/start-test.mjs packages
 
   release:
     name: Draft release
     if: startsWith(github.ref, 'refs/tags/next-v')
-    needs: package
+    needs: [package, start]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
