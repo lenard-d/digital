@@ -186,7 +186,11 @@ public final class Sidecar {
                 return new JSONObject().put("conflict", true);
             d.save(target);
             for (DocumentSession other : docs.values())
-                if (other != d) {
+                if (other == d)
+                    continue;
+                else if (simulations.containsKey(other.getId()))
+                    other.fileSavedLater(target);
+                else {
                     other.fileSaved(target);
                     protocol.event("doc.changed", snapshot(other));
                 }
@@ -408,10 +412,13 @@ public final class Sidecar {
         return simulations;
     }
 
-    Simulation stopSimulation(int docId) {
+    Simulation stopSimulation(int docId) throws IOException {
         Simulation s = simulations.remove(docId);
         if (s != null)
             s.stop();
+        DocumentSession d = docs.get(docId);
+        if (d != null)
+            d.applyFilesSavedLater();
         return s;
     }
 

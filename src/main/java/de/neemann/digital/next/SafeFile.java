@@ -11,7 +11,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -26,6 +28,8 @@ import java.util.UUID;
  * than for a manual save. The bytes are the same as with a direct write.
  */
 public final class SafeFile {
+    /** On Windows a virus scanner, the search indexer or a sync client may hold the file for a moment. */
+    private static final int MOVE_ATTEMPTS = 5;
 
     /**
      * Writes the content of a file to a stream.
@@ -45,7 +49,7 @@ public final class SafeFile {
 
     /**
      * Writes the file. A symbolic link stays a link; its target gets the new content.
-     * An existing file keeps its POSIX permissions.
+     * An existing file keeps its POSIX permissions. A read-only file is not replaced.
      *
      * @param target  the file to write
      * @param content the content
@@ -58,6 +62,8 @@ public final class SafeFile {
         Path path = target.toPath().toAbsolutePath();
         if (Files.isSymbolicLink(path))
             path = path.toRealPath();
+        if (Files.exists(path) && !Files.isWritable(path))
+            throw new AccessDeniedException(path.toString(), null, "read-only");
         Path tmp = path.resolveSibling("." + path.getFileName() + "." + UUID.randomUUID() + ".tmp");
         try {
             try (FileChannel ch = FileChannel.open(tmp, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
@@ -67,13 +73,35 @@ public final class SafeFile {
                 ch.force(true);
             }
             copyPermissions(path, tmp);
-            try {
-                Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
-            }
+            replace(tmp, path);
         } finally {
-            Files.deleteIfExists(tmp);
+            try {
+                Files.deleteIfExists(tmp);
+            } catch (IOException e) {
+                // keep the original exception; a left-over hidden temporary file does no harm
+            }
+        }
+    }
+
+    private static void replace(Path tmp, Path path) throws IOException {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                try {
+                    Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException e) {
+                    Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+                }
+                return;
+            } catch (FileSystemException e) {
+                if (attempt >= MOVE_ATTEMPTS)
+                    throw e;
+                try {
+                    Thread.sleep(50L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
         }
     }
 

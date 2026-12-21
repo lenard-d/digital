@@ -38,7 +38,7 @@ type AppState = {
   recent: string[]
   theme: 'system' | 'light' | 'dark'
   layout?: Record<string, unknown>
-  /** Off only when the user turned it off; new installs save automatically. */
+  /** On unless the user turned it off, also for installs from before auto save existed. */
   autoSave?: boolean
 }
 
@@ -309,6 +309,7 @@ function registerIpc(): void {
     theme: state.theme,
     layout: state.layout ?? {},
     autoSave: state.autoSave ?? true,
+    autoSaveDelayMs: (background && Number(process.env.DN_AUTO_SAVE_DELAY_MS)) || 1000,
   }))
 
   ipcMain.handle('app:pending-files', () => pendingFiles.splice(0))

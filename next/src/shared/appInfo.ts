@@ -9,4 +9,6 @@ export type AppInfo = {
   layout: Record<string, unknown>
   /** Saves circuits and state machines that have a file shortly after each change. */
   autoSave: boolean
+  /** Time after the last change before auto save writes. Only automated tests change it. */
+  autoSaveDelayMs: number
 }

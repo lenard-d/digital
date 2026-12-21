@@ -82,7 +82,7 @@ export function App(): React.JSX.Element {
       await dn.setLanguage(hello.language)
       await applyUiSettings()
       const info = await dn.info()
-      useStore.setState({ autoSave: info.autoSave, examplesFolder: info.examples })
+      useStore.setState({ autoSave: info.autoSave, autoSaveDelayMs: info.autoSaveDelayMs, examplesFolder: info.examples })
       for (const p of (await dn.pendingFiles()) as string[]) await openPath(p)
       setReady(true)
     })().catch((e) => {

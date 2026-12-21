@@ -5,9 +5,6 @@ import { machineTitle, writeMachine } from '../fsm/machines'
 import { autoSaves, toast, useStore } from '../store'
 import { t } from '../../../shared/i18n'
 
-/** Time after the last change before the file is saved. Each new change restarts it. */
-export const AUTO_SAVE_DELAY_MS = 1000
-
 /** Turns auto save on or off and remembers the choice for the next start. */
 export async function setAutoSave(on: boolean): Promise<void> {
   useStore.setState({ autoSave: on })
@@ -17,33 +14,48 @@ export async function setAutoSave(on: boolean): Promise<void> {
 /**
  * Saves circuits and state machines that have a file shortly after each change,
  * and at once when the window loses the focus (for example to open the file elsewhere).
+ * The delay (1 s) restarts with each change.
  * Skips untitled tabs, the bundled examples and circuits while they simulate
- * (they are saved after the simulation stops). Never overwrites a file that another
- * program changed or deleted. If a save fails or meets such a change, the tab shows one
- * message and waits until the user saves it.
+ * (they are saved after the simulation stops).
+ * - Another program changed or deleted the file: the tab is not saved again until the user
+ *   saves it, which overwrites the file on purpose.
+ * - A write fails (for example a read-only file or a full disk): the next change tries again.
+ * Each tab shows one message per problem, not one per attempt.
  */
 export function useAutoSave(): void {
   useEffect(() => {
     /** Tab id -> timer and the state it will save; a newer state restarts the timer. */
     const pending = new Map<number, { timer: ReturnType<typeof setTimeout>; state: object }>()
-    const failed = new Set<number>()
+    /** Tabs whose file another program changed; held until they are clean. */
+    const conflicts = new Set<number>()
+    /** State whose write failed; the next change tries again. */
+    const failedState = new Map<number, object>()
+    /** Tabs that already showed a message; cleared when they are clean. */
+    const reported = new Set<number>()
+
+    const report = (id: number, text: string): void => {
+      if (reported.has(id)) return
+      reported.add(id)
+      toast(text, 'error')
+    }
 
     const write = async (id: number): Promise<void> => {
       const s = useStore.getState()
       const d = s.docs.find((x) => x.id === id)
       const m = s.machines.find((x) => x.id === id)
       const name = d ? docTitle(d) : m ? machineTitle(m) : ''
+      const state = d ? d.snapshot : m?.fsm
       try {
         let result: 'saved' | 'conflict' | null = null
         if (d?.snapshot.modified && !d.sim && autoSaves(d.snapshot.file)) result = await writeDoc(d)
         else if (m?.fsm.modified && autoSaves(m.fsm.file)) result = await writeMachine(m)
         if (result === 'conflict') {
-          failed.add(id)
-          toast(t('autoSaveConflict', name), 'error')
+          conflicts.add(id)
+          report(id, t('autoSaveConflict', name))
         }
       } catch (e) {
-        failed.add(id)
-        toast(t('autoSaveFailed', name, e instanceof Error ? e.message : String(e)), 'error')
+        if (state) failedState.set(id, state)
+        report(id, t('autoSaveFailed', name, e instanceof Error ? e.message : String(e)))
       }
     }
 
@@ -60,8 +72,11 @@ export function useAutoSave(): void {
       const s = useStore.getState()
       const due = new Map<number, object>()
       const consider = (id: number, file: string | null, modified: boolean, state: object, busy: boolean): void => {
-        if (!modified) failed.delete(id)
-        else if (!busy && !failed.has(id) && autoSaves(file)) due.set(id, state)
+        if (!modified) {
+          conflicts.delete(id)
+          failedState.delete(id)
+          reported.delete(id)
+        } else if (!busy && !conflicts.has(id) && failedState.get(id) !== state && autoSaves(file)) due.set(id, state)
       }
       for (const d of s.docs) consider(d.id, d.snapshot.file, d.snapshot.modified, d.snapshot, !!d.sim)
       for (const m of s.machines) consider(m.id, m.fsm.file, m.fsm.modified, m.fsm, false)
@@ -76,7 +91,7 @@ export function useAutoSave(): void {
           const timer = setTimeout(() => {
             pending.delete(id)
             void write(id)
-          }, AUTO_SAVE_DELAY_MS)
+          }, s.autoSaveDelayMs)
           pending.set(id, { timer, state })
         }
     }

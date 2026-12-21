@@ -57,6 +57,8 @@ public final class DocumentSession {
     private File file;
     private int version;
     private long loadedStamp;
+    private long loadedSize;
+    private final ArrayList<File> savedDuringSimulation = new ArrayList<>();
 
     /**
      * Creates a new document session
@@ -74,6 +76,7 @@ public final class DocumentSession {
             library.setRootFilePath(file.getParentFile());
             circuit = Circuit.loadCircuit(file, shapeFactory);
             loadedStamp = file.lastModified();
+            loadedSize = file.length();
         } else
             circuit = new Circuit();
         this.file = file;
@@ -207,6 +210,7 @@ public final class DocumentSession {
     public void save(File target) throws IOException, ModifyException {
         SafeFile.write(target, getCircuit()::save);
         loadedStamp = target.lastModified();
+        loadedSize = target.length();
         undo.applyWithoutHistory(circuit -> circuit.setOrigin(target));
         undo.saved();
         boolean newRoot = library.getRootFilePath() == null || file == null || !target.getParentFile().equals(file.getParentFile());
@@ -224,7 +228,7 @@ public final class DocumentSession {
      * @return true if the file on disk is not the one this document knows
      */
     public boolean changedOnDisk() {
-        return file != null && (!file.exists() || file.lastModified() != loadedStamp);
+        return file != null && (!file.exists() || file.lastModified() != loadedStamp || file.length() != loadedSize);
     }
 
     /**
@@ -239,6 +243,7 @@ public final class DocumentSession {
         library.invalidateElement(file);
         Circuit c = Circuit.loadCircuit(file, shapeFactory);
         loadedStamp = file.lastModified();
+        loadedSize = file.length();
         undo.setInitial(c);
         version++;
         return true;
@@ -255,6 +260,27 @@ public final class DocumentSession {
         library.invalidateElement(saved);
         getCircuit().clearState();
         version++;
+    }
+
+    /**
+     * Like {@link #fileSaved(File)}, but for a document that simulates: clearing its state
+     * now would break the running simulation, so the update waits until it stops.
+     *
+     * @param saved the saved file
+     */
+    public void fileSavedLater(File saved) {
+        savedDuringSimulation.add(saved);
+    }
+
+    /**
+     * Applies the saves that happened while this document simulated.
+     *
+     * @throws IOException IOException
+     */
+    public void applyFilesSavedLater() throws IOException {
+        for (File f : savedDuringSimulation)
+            fileSaved(f);
+        savedDuringSimulation.clear();
     }
 
     /**

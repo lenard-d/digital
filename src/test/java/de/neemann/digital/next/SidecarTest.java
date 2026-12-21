@@ -90,6 +90,37 @@ public class SidecarTest extends TestCase {
         assertEquals(1, dir.listFiles().length);
     }
 
+    /** State machines follow the same rule as circuits. */
+    public void testAutoSaveKeepsExternalChangesOfStateMachines() throws Exception {
+        File file = new File(Files.createTempDirectory("dn-autosave").toFile(), "a.fsm");
+        int fsm = call("fsm.new", p()).getInt("fsmId");
+        call("fsm.edit", p("fsmId", fsm, "op", "addState", "x", 0, "y", 0));
+        call("fsm.save", p("fsmId", fsm, "path", file.getPath()));
+
+        Files.writeString(file.toPath(), "changed by another program");
+        call("fsm.edit", p("fsmId", fsm, "op", "addState", "x", 100, "y", 0));
+        assertTrue(call("fsm.save", p("fsmId", fsm, "path", file.getPath(), "ifUnchanged", true)).optBoolean("conflict"));
+        assertEquals("changed by another program", Files.readString(file.toPath()));
+
+        assertFalse(call("fsm.save", p("fsmId", fsm, "path", file.getPath())).getBoolean("modified"));
+        assertTrue(Files.readString(file.toPath()).contains("<fsm>"));
+    }
+
+    /** Saving a subcircuit does not reset a running simulation in another tab; the tab updates after it stops. */
+    public void testSaveKeepsOtherSimulationRunning() throws Exception {
+        File dir = Files.createTempDirectory("dn-autosave").toFile();
+        int a = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", a, "name", "In", "x", 0, "y", 0));
+        call("doc.save", p("docId", a, "path", new File(dir, "a.dig").getPath()));
+        call("sim.start", p("docId", a));
+        int b = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", b, "name", "Out", "x", 0, "y", 0));
+
+        call("doc.save", p("docId", b, "path", new File(dir, "b.dig").getPath()));
+        assertFalse(out.toString(StandardCharsets.UTF_8).contains("\"doc.changed\""));
+        assertTrue(call("sim.stop", p("docId", a)).has("elements"));
+    }
+
     public void testEditUndoSave() throws Exception {
         JSONObject s = call("doc.new", p());
         int doc = s.getInt("docId");
