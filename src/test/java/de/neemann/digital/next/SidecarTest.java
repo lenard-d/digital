@@ -18,6 +18,7 @@ import java.io.File;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Arrays;
 
 /**
  * Drives the sidecar through its JSON protocol, like the user interface does.
@@ -328,9 +329,13 @@ public class SidecarTest extends TestCase {
         File dir = new File(Resources.getRoot(), "dig/test");
         File[] files = dir.listFiles((d, n) -> n.endsWith(".dig"));
         assertNotNull(files);
+        // The directory order differs between systems; sort it so every run uses the same file.
+        Arrays.sort(files);
         for (File f : files) {
             String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-            if (text.contains("<elementName>Testcase</elementName>") && !text.contains("<elementName>" + "Clock"))
+            // A file with a data file path from another computer cannot be exported as a zip.
+            if (text.contains("<elementName>Testcase</elementName>") && !text.contains("<elementName>" + "Clock")
+                    && !text.contains("lastDataFile"))
                 return f;
         }
         fail("no test file found");
