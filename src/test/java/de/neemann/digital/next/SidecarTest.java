@@ -58,6 +58,120 @@ public class SidecarTest extends TestCase {
         return o;
     }
 
+    /**
+     * Auto save sends "ifUnchanged": a file changed or deleted by another program is not
+     * overwritten. A manual save still overwrites it. No temporary file stays behind.
+     */
+    public void testAutoSaveKeepsExternalChanges() throws Exception {
+        File dir = Files.createTempDirectory("dn-autosave").toFile();
+        File file = new File(dir, "a.dig");
+        int doc = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", doc, "name", "And", "x", 100, "y", 100));
+        call("doc.save", p("docId", doc, "path", file.getPath()));
+
+        call("doc.insertElement", p("docId", doc, "name", "Or", "x", 200, "y", 100));
+        JSONObject s = call("doc.save", p("docId", doc, "path", file.getPath(), "ifUnchanged", true));
+        assertFalse(s.getBoolean("modified"));
+
+        Files.writeString(file.toPath(), "changed by another program");
+        assertTrue(file.setLastModified(file.lastModified() + 5000));
+        call("doc.insertElement", p("docId", doc, "name", "Not", "x", 300, "y", 100));
+        s = call("doc.save", p("docId", doc, "path", file.getPath(), "ifUnchanged", true));
+        assertTrue(s.optBoolean("conflict"));
+        assertEquals("changed by another program", Files.readString(file.toPath()));
+
+        assertTrue(file.delete());
+        assertTrue(call("doc.save", p("docId", doc, "path", file.getPath(), "ifUnchanged", true)).optBoolean("conflict"));
+        assertFalse(file.exists());
+
+        s = call("doc.save", p("docId", doc, "path", file.getPath()));
+        assertFalse(s.getBoolean("modified"));
+        assertTrue(Files.readString(file.toPath()).contains("<circuit>"));
+        assertEquals(1, dir.listFiles().length);
+    }
+
+    /** State machines follow the same rule as circuits. */
+    public void testAutoSaveKeepsExternalChangesOfStateMachines() throws Exception {
+        File file = new File(Files.createTempDirectory("dn-autosave").toFile(), "a.fsm");
+        int fsm = call("fsm.new", p()).getInt("fsmId");
+        call("fsm.edit", p("fsmId", fsm, "op", "addState", "x", 0, "y", 0));
+        call("fsm.save", p("fsmId", fsm, "path", file.getPath()));
+
+        Files.writeString(file.toPath(), "changed by another program");
+        call("fsm.edit", p("fsmId", fsm, "op", "addState", "x", 100, "y", 0));
+        assertTrue(call("fsm.save", p("fsmId", fsm, "path", file.getPath(), "ifUnchanged", true)).optBoolean("conflict"));
+        assertEquals("changed by another program", Files.readString(file.toPath()));
+
+        assertFalse(call("fsm.save", p("fsmId", fsm, "path", file.getPath())).getBoolean("modified"));
+        assertTrue(Files.readString(file.toPath()).contains("<fsm>"));
+    }
+
+    /** Saving a subcircuit does not reset a running simulation in another tab; the tab updates after it stops. */
+    public void testSaveKeepsOtherSimulationRunning() throws Exception {
+        File dir = Files.createTempDirectory("dn-autosave").toFile();
+        int a = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", a, "name", "In", "x", 0, "y", 0));
+        call("doc.save", p("docId", a, "path", new File(dir, "a.dig").getPath()));
+        call("sim.start", p("docId", a));
+        int b = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", b, "name", "Out", "x", 0, "y", 0));
+
+        call("doc.save", p("docId", b, "path", new File(dir, "b.dig").getPath()));
+        assertFalse(out.toString(StandardCharsets.UTF_8).contains("\"doc.changed\""));
+        assertTrue(call("sim.stop", p("docId", a)).has("elements"));
+    }
+
+    /** After auto save the opened version is still reachable, and undo brings the changes back. */
+    public void testRevertToOpenedVersion() throws Exception {
+        File file = new File(Files.createTempDirectory("dn-revert").toFile(), "a.dig");
+        int a = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", a, "name", "And", "x", 100, "y", 100));
+        call("doc.save", p("docId", a, "path", file.getPath()));
+        call("doc.close", p("docId", a));
+
+        JSONObject s = call("doc.open", p("path", file.getPath()));
+        int doc = s.getInt("docId");
+        assertFalse(s.getBoolean("canRevert"));
+        call("doc.insertElement", p("docId", doc, "name", "Or", "x", 200, "y", 100));
+        s = call("doc.save", p("docId", doc, "path", file.getPath(), "ifUnchanged", true));
+        assertTrue(s.getBoolean("canRevert"));
+        assertEquals(2, s.getJSONArray("elements").length());
+
+        s = call("doc.revert", p("docId", doc, "label", "Zurück"));
+        assertEquals(1, s.getJSONArray("elements").length());
+        assertEquals("And", s.getJSONArray("elements").getJSONObject(0).getString("name"));
+        assertTrue(s.getBoolean("modified"));
+        assertEquals("Zurück", s.getString("undoLabel"));
+
+        s = call("doc.undo", p("docId", doc));
+        assertEquals(2, s.getJSONArray("elements").length());
+        s = call("doc.redo", p("docId", doc));
+        assertEquals(1, s.getJSONArray("elements").length());
+
+        int fresh = call("doc.new", p()).getInt("docId");
+        assertFalse(call("doc.insertElement", p("docId", fresh, "name", "And", "x", 0, "y", 0)).getBoolean("canRevert"));
+    }
+
+    public void testRevertStateMachineToOpenedVersion() throws Exception {
+        File file = new File(Files.createTempDirectory("dn-revert").toFile(), "a.fsm");
+        int m = call("fsm.new", p()).getInt("fsmId");
+        call("fsm.edit", p("fsmId", m, "op", "addState", "x", 0, "y", 0));
+        call("fsm.save", p("fsmId", m, "path", file.getPath()));
+
+        JSONObject s = call("fsm.open", p("path", file.getPath()));
+        int fsm = s.getInt("fsmId");
+        assertFalse(s.getBoolean("canRevert"));
+        call("fsm.edit", p("fsmId", fsm, "op", "addState", "x", 100, "y", 0));
+        s = call("fsm.save", p("fsmId", fsm, "path", file.getPath(), "ifUnchanged", true));
+        assertTrue(s.getBoolean("canRevert"));
+        assertEquals(2, s.getJSONArray("states").length());
+
+        s = call("fsm.revert", p("fsmId", fsm));
+        assertEquals(1, s.getJSONArray("states").length());
+        assertTrue(s.getBoolean("modified"));
+        assertEquals(2, call("fsm.undo", p("fsmId", fsm)).getJSONArray("states").length());
+    }
+
     public void testEditUndoSave() throws Exception {
         JSONObject s = call("doc.new", p());
         int doc = s.getInt("docId");

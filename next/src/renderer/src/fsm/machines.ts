@@ -1,5 +1,5 @@
 import { core, dn } from '../api'
-import { toast, useStore, type MachineTab } from '../store'
+import { autoSaves, toast, useStore, type MachineTab } from '../store'
 import type { Fsm, TruthTableResult } from '../protocol'
 import { t } from '../../../shared/i18n'
 
@@ -47,9 +47,25 @@ export async function saveMachine(m: MachineTab, as = false): Promise<boolean> {
   return true
 }
 
-/** Asks to save unsaved changes. Returns false if the user cancels. */
+/**
+ * Saves a state machine to its own file without a dialog or message. Used by auto save.
+ * Returns 'conflict' and writes nothing if another program changed or deleted the file.
+ */
+export async function writeMachine(m: MachineTab): Promise<'saved' | 'conflict'> {
+  if (!m.fsm.file) throw new Error(t('fsmUntitled'))
+  const r = await core<Fsm | { conflict: true }>('fsm.save', { fsmId: m.fsm.fsmId, path: m.fsm.file, ifUnchanged: true })
+  if ('conflict' in r) return 'conflict'
+  useStore.getState().setMachine(m.id, () => ({ fsm: r }))
+  return 'saved'
+}
+
+/**
+ * Asks to save unsaved changes. Returns false if the user cancels.
+ * With auto save on, a file is saved without the question; if that fails, the question comes.
+ */
 export async function confirmCloseMachine(m: MachineTab): Promise<boolean> {
   if (!m.fsm.modified) return true
+  if (autoSaves(m.fsm.file) && (await writeMachine(m).catch(() => null)) === 'saved') return true
   useStore.setState({ activeId: m.id })
   const answer = (await dn.unsavedDialog(machineTitle(m))) as 'save' | 'cancel' | 'discard'
   if (answer === 'cancel') return false

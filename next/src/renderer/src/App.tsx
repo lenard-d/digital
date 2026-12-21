@@ -15,6 +15,7 @@ import { AnalysisView } from './analysis/AnalysisView'
 import { ShortcutsSheet } from './shell/ShortcutsSheet'
 import { ComponentHelp } from './shell/ComponentHelp'
 import { useMenuSync } from './shell/menuSync'
+import { useAutoSave } from './shell/autoSave'
 import { applyUiSettings } from './shell/uiSettings'
 import { StatsSheet } from './shell/StatsSheet'
 import { OrderSheet } from './shell/OrderSheet'
@@ -33,6 +34,7 @@ export function App(): React.JSX.Element {
   const [ready, setReady] = useState(false)
   const [dropping, setDropping] = useState(false)
   useMenuSync()
+  useAutoSave()
 
   useEffect(() => {
     const offs = [
@@ -79,6 +81,8 @@ export function App(): React.JSX.Element {
       useStore.setState({ language: hello.language })
       await dn.setLanguage(hello.language)
       await applyUiSettings()
+      const info = await dn.info()
+      useStore.setState({ autoSave: info.autoSave, autoSaveDelayMs: info.autoSaveDelayMs, examplesFolder: info.examples })
       for (const p of (await dn.pendingFiles()) as string[]) await openPath(p)
       setReady(true)
     })().catch((e) => {

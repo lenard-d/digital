@@ -9,6 +9,7 @@ Digital Next keeps Digital's simulation core and file format and replaces the Sw
 
 - **Edit like a modern editor:** drag parts from a searchable palette, drag wires from pins, branch from any wire, move parts with their wires attached, undo everything.
 - **Properties next to the canvas:** no modal dialogs; every change applies at once.
+- **Auto save:** a circuit or state machine with a file saves itself one second after the last change. **File > Auto Save** turns it off. **File > Revert to Opened Version** brings back the file as it was when you opened it; undo brings your changes back.
 - **Simulation without extra windows:** values, timing diagram, terminal, keyboard, LED matrix, graphics card, VGA and RAM contents live in panels.
 - **Tests and analysis in one place:** test results with expected and found values side by side; truth tables you can edit, minimized expressions, K-maps and a state machine editor.
 - **Native app:** menu bar, shortcuts, tabs, dark mode, file association for `.dig`, bundled Java runtime.

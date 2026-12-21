@@ -131,8 +131,7 @@ public final class Simulation implements StatusInterface {
             try {
                 s.start();
             } catch (Exception e) {
-                sidecar.getSimulations().remove(d.getId());
-                s.stop();
+                sidecar.stopSimulation(d.getId());
                 return s.errorResult(e);
             }
             return s.frame(true);

@@ -90,6 +90,11 @@ type Store = {
   toasts: Toast[]
   recentElements: string[]
   language: string
+  /** Saves files shortly after each change; see shell/autoSave.ts. */
+  autoSave: boolean
+  autoSaveDelayMs: number
+  /** Folder of the bundled examples. Auto save never writes into it. */
+  examplesFolder: string | null
   setDoc: (id: number, f: (d: DocState) => Partial<DocState>) => void
   addDoc: (s: Snapshot) => void
   removeDoc: (id: number) => void
@@ -125,6 +130,9 @@ export const useStore = create<Store>((set) => ({
   toasts: [],
   recentElements: [],
   language: 'de',
+  autoSave: false,
+  autoSaveDelayMs: 1000,
+  examplesFolder: null,
   setDoc: (id, f) =>
     set((s) => ({ docs: s.docs.map((d) => (d.id === id ? { ...d, ...f(d) } : d)) })),
   addDoc: (snapshot) => {
@@ -203,6 +211,29 @@ export function applyFrame(f: SimFrame): void {
       displays: f.displays ? { ...(prev?.displays ?? {}), ...Object.fromEntries(f.displays.map((x) => [x.id, x])) } : prev?.displays,
     },
   }))
+}
+
+/**
+ * True if auto save may write this file: it has a path and is not one of the bundled examples.
+ * Untitled documents still ask for a name with "Save". The file systems of macOS and Windows
+ * ignore case by default, so the comparison does too.
+ */
+export function isAutoSaveFile(file: string | null, examplesFolder: string | null, ignoreCase: boolean): file is string {
+  if (!file) return false
+  if (!examplesFolder) return true
+  const norm = (p: string): string => {
+    const n = p.replace(/\\/g, '/').replace(/\/+$/, '')
+    return ignoreCase ? n.toLowerCase() : n
+  }
+  return !norm(file).startsWith(norm(examplesFolder) + '/')
+}
+
+const caseInsensitiveFs = /mac|win/i.test(globalThis.navigator?.platform ?? '')
+
+/** True if auto save is on and may write this file. */
+export function autoSaves(file: string | null): boolean {
+  const { autoSave, examplesFolder } = useStore.getState()
+  return autoSave && isAutoSaveFile(file, examplesFolder, caseInsensitiveFs)
 }
 
 let toastId = 1

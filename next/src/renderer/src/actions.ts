@@ -1,5 +1,5 @@
 import { core, CoreError, dn } from './api'
-import { activeDoc, applyFrame, cacheItems, EMPTY_SEL, toast, useStore, type DocState, type Selection } from './store'
+import { activeDoc, applyFrame, autoSaves, cacheItems, EMPTY_SEL, toast, useStore, type DocState, type Selection } from './store'
 import type { LibNode, SimError, SimFrame, Snapshot, TestResults } from './protocol'
 import { t } from '../../shared/i18n'
 import { confirmCloseMachine, openMachine } from './fsm/machines'
@@ -115,9 +115,25 @@ export async function save(d: DocState | undefined = activeDoc(), as = false): P
   return true
 }
 
-/** Asks to save unsaved changes. Returns false if the user cancels. */
+/**
+ * Saves a document to its own file without a dialog or message. Used by auto save.
+ * Returns 'conflict' and writes nothing if another program changed or deleted the file.
+ */
+export async function writeDoc(d: DocState): Promise<'saved' | 'conflict'> {
+  if (!d.snapshot.file) throw new Error(t('untitled'))
+  const r = await core<Snapshot | { conflict: true }>('doc.save', { docId: d.id, path: d.snapshot.file, ifUnchanged: true })
+  if ('conflict' in r) return 'conflict'
+  applySnapshot(r)
+  return 'saved'
+}
+
+/**
+ * Asks to save unsaved changes. Returns false if the user cancels.
+ * With auto save on, a file is saved without the question; if that fails, the question comes.
+ */
 export async function confirmClose(d: DocState): Promise<boolean> {
   if (!d.snapshot.modified) return true
+  if (!d.sim && autoSaves(d.snapshot.file) && (await writeDoc(d).catch(() => null)) === 'saved') return true
   useStore.setState({ activeId: d.id })
   const answer = (await dn.unsavedDialog(docTitle(d))) as 'save' | 'cancel' | 'discard'
   if (answer === 'cancel') return false
@@ -137,6 +153,15 @@ export async function closeAll(): Promise<boolean> {
   for (const d of docs) if (!(await confirmClose(d))) return false
   for (const m of machines) if (!(await confirmCloseMachine(m))) return false
   return true
+}
+
+/**
+ * Restores the circuit as it was on disk when it was opened. It is an edit like any
+ * other, so undo brings the changes back and auto save writes it.
+ */
+export async function revertToOpened(): Promise<void> {
+  if (!activeDoc()?.snapshot.canRevert) return
+  if (await edit('doc.revert', { label: t('revertToOpened') })) toast(t('reverted'))
 }
 
 export async function undo(): Promise<void> {

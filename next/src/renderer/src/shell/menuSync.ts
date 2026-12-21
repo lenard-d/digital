@@ -17,6 +17,7 @@ export function useMenuSync(): void {
       const editable = has && !sim
       const enabled: Record<string, boolean> = {
         save: has || !!m, saveAs: has || !!m, closeTab: true,
+        revertToOpened: (editable && !!d?.snapshot.canRevert) || !!m?.fsm.canRevert,
         nextTab: s.tabOrder.length > (s.activeId === null ? 0 : 1), previousTab: s.tabOrder.length > (s.activeId === null ? 0 : 1),
         exportSvg: has, exportPng: has, exportPngLarge: has, exportVhdl: has, exportVerilog: has,
         undo: (editable && !!d?.snapshot.canUndo) || !!m?.fsm.canUndo, redo: (editable && !!d?.snapshot.canRedo) || !!m?.fsm.canRedo,
@@ -28,7 +29,7 @@ export function useMenuSync(): void {
         simStep: sim && !!d?.sim?.canStep, simRunToBreak: sim && !!d?.sim?.canRunToBreak, simClock: sim && d?.sim?.clocks === 1,
         runTests: editable, values: has, graph: has, truthTable: editable, stats: editable,
       }
-      const checked = { togglePalette: s.paletteOpen, toggleInspector: s.inspectorOpen, togglePanel: s.panelOpen, presentation: s.presentation }
+      const checked = { autoSave: s.autoSave, togglePalette: s.paletteOpen, toggleInspector: s.inspectorOpen, togglePanel: s.panelOpen, presentation: s.presentation }
       const key = JSON.stringify([enabled, checked])
       if (key === last) return
       last = key

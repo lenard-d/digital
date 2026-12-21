@@ -33,6 +33,8 @@ export type Snapshot = {
   modified: boolean
   canUndo: boolean
   canRedo: boolean
+  /** Opened from a file and changed since: "Revert to Opened Version" can restore it. */
+  canRevert: boolean
   undoLabel?: string
   redoLabel?: string
   locked: boolean
@@ -163,6 +165,7 @@ export type Fsm = {
   modified: boolean
   canUndo: boolean
   canRedo: boolean
+  canRevert: boolean
   states: FsmState[]
   transitions: FsmTransition[]
 }

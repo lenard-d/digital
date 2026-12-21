@@ -175,24 +175,16 @@ public final class Sidecar {
                 renderer(d).reset();
             return snapshot(d);
         });
-        handlers.put("doc.save", p -> {
-            DocumentSession d = doc(p);
-            String path = p.optString("path", null);
-            File target = path != null ? new File(path) : d.getFile();
-            if (target == null)
-                throw new IOException("no file name");
-            d.save(target);
-            for (DocumentSession other : docs.values())
-                if (other != d) {
-                    other.fileSaved(target);
-                    protocol.event("doc.changed", snapshot(other));
-                }
-            return snapshot(d);
-        });
+        handlers.put("doc.save", this::save);
         handlers.put("doc.refresh", p -> {
             DocumentSession d = doc(p);
             if (simulations.containsKey(d.getId()) || !d.reloadIfChanged())
                 return JSONObject.NULL;
+            return snapshot(d);
+        });
+        handlers.put("doc.revert", p -> {
+            DocumentSession d = editable(p);
+            d.revertToOpened(p.optString("label", "revert"));
             return snapshot(d);
         });
         handlers.put("doc.undo", p -> {
@@ -405,11 +397,45 @@ public final class Sidecar {
         return simulations;
     }
 
-    Simulation stopSimulation(int docId) {
+    Simulation stopSimulation(int docId) throws IOException {
         Simulation s = simulations.remove(docId);
         if (s != null)
             s.stop();
+        DocumentSession d = docs.get(docId);
+        if (d != null)
+            d.applyFilesSavedLater();
         return s;
+    }
+
+    /**
+     * Saves a document. With "ifUnchanged" (auto save) a file that another program changed
+     * or deleted is not overwritten; the result is then {"conflict": true}.
+     * Other open documents get the new version of the file as a subcircuit.
+     *
+     * @param p the parameters: docId, path (optional), ifUnchanged (optional)
+     * @return the snapshot or the conflict
+     * @throws Exception Exception
+     */
+    private JSONObject save(JSONObject p) throws Exception {
+        DocumentSession d = doc(p);
+        String path = p.optString("path", null);
+        File target = path != null ? new File(path) : d.getFile();
+        if (target == null)
+            throw new IOException("no file name");
+        if (p.optBoolean("ifUnchanged") && target.equals(d.getFile()) && d.changedOnDisk())
+            return new JSONObject().put("conflict", true);
+        d.save(target);
+        for (DocumentSession other : docs.values()) {
+            if (other == d)
+                continue;
+            if (simulations.containsKey(other.getId()))
+                other.fileSavedLater(target);
+            else {
+                other.fileSaved(target);
+                protocol.event("doc.changed", snapshot(other));
+            }
+        }
+        return snapshot(d);
     }
 
     /**
@@ -426,6 +452,7 @@ public final class Sidecar {
         o.put("modified", d.isModified());
         o.put("canUndo", d.getUndo().undoAvailable());
         o.put("canRedo", d.getUndo().redoAvailable());
+        o.put("canRevert", d.canRevertToOpened());
         if (d.getUndo().undoAvailable())
             o.put("undoLabel", d.getUndo().getUndoModification().toString());
         if (d.getUndo().redoAvailable())

@@ -39,10 +39,15 @@ public final class FsmSessions {
     private static final class Session {
         private FSM fsm;
         private File file;
+        /** Modification time and size of the file when it was loaded or saved. */
+        private long stamp;
+        private long size;
         private final ArrayList<String> undo = new ArrayList<>();
         private final ArrayList<String> redo = new ArrayList<>();
         /** The machine as last opened or saved; "modified" compares against it, so undo back to it is clean. */
         private String saved;
+        /** The machine as it was on disk when it was opened, in the file format; null for a new one. */
+        private String opened;
 
         private boolean isModified() throws IOException {
             return !xml(fsm).equals(saved);
@@ -69,6 +74,9 @@ public final class FsmSessions {
             s.file = new File(p.getString("path"));
             s.fsm = FSM.loadFSM(s.file);
             s.saved = xml(s.fsm);
+            s.opened = s.saved;
+            s.stamp = s.file.lastModified();
+            s.size = s.file.length();
             return f.add(s);
         });
         handlers.put("fsm.save", p -> {
@@ -76,9 +84,22 @@ public final class FsmSessions {
             File target = p.has("path") ? new File(p.getString("path")) : s.file;
             if (target == null)
                 throw new IOException("no file name");
-            s.fsm.save(target);
+            // Auto save asks for this: it never overwrites a change made by another program.
+            if (p.optBoolean("ifUnchanged") && target.equals(s.file) && (!target.exists() || target.lastModified() != s.stamp || target.length() != s.size))
+                return new JSONObject().put("conflict", true);
+            SafeFile.write(target, s.fsm::save);
+            s.stamp = target.lastModified();
+            s.size = target.length();
             s.file = target;
             s.saved = xml(s.fsm);
+            return f.describe(p.getInt(ID));
+        });
+        handlers.put("fsm.revert", p -> {
+            Session s = f.get(p);
+            if (s.opened != null) {
+                f.checkpoint(s);
+                s.fsm = fromXml(s.opened);
+            }
             return f.describe(p.getInt(ID));
         });
         handlers.put("fsm.close", p -> {
@@ -259,6 +280,7 @@ public final class FsmSessions {
                 .put("modified", s.isModified())
                 .put("canUndo", !s.undo.isEmpty())
                 .put("canRedo", !s.redo.isEmpty())
+                .put("canRevert", s.opened != null && !s.undo.isEmpty())
                 .put("states", states)
                 .put("transitions", trans);
     }
