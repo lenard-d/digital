@@ -40,7 +40,7 @@
   "desktopName": "digital-next.desktop",
   "repository": {
     "type": "git",
-    "url": "https://github.com/lenard-d/digital.git"
+    "url": "https://github.com/lenard-d/digital-next.git"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"

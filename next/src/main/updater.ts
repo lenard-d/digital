@@ -4,7 +4,7 @@ import { t } from '../shared/i18n'
 import { updateMode, type UpdateMode, type UpdateStatus } from '../shared/update'
 
 /** The newest published release. The packages read their update files from its downloads. */
-const RELEASE_PAGE = 'https://github.com/lenard-d/digital/releases/latest'
+const RELEASE_PAGE = 'https://github.com/lenard-d/digital-next/releases/latest'
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
 const FIRST_CHECK_MS = 10_000
 
