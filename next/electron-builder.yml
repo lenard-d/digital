@@ -99,7 +99,7 @@ nsis:
 # latest-linux.yml). CI uploads them with the packages; see digital-next.yml.
 publish:
   provider: generic
-  url: https://github.com/lenard-d/digital/releases/latest/download
+  url: https://github.com/lenard-d/digital-next/releases/latest/download
 # Static AppImage runtime: runs without libfuse2, which current Ubuntu does not install.
 toolsets:
   appimage: "1.0.3"
