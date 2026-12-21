@@ -1,7 +1,7 @@
 {
   "name": "digital-next",
   "productName": "Digital Next",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A modern desktop interface for the Digital logic simulator by Helmut Neemann",
   "license": "GPL-3.0-only",
   "author": "Digital Next contributors (based on Digital by Helmut Neemann)",
