@@ -8,11 +8,14 @@ name: Digital Next
 
 # Runs on master, on release tags, on pull requests and by hand.
 # Feature branches are tested through their pull request.
+# Changes to documentation only (Markdown, docs/) start no run. Tags always run.
 on:
   push:
     branches: [master]
     tags: ['next-v*']
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 permissions:

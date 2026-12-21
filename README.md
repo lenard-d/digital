@@ -31,10 +31,29 @@ Packages for macOS (Apple silicon), Windows and Linux are attached to the [relea
 
 | System | File | First start |
 |---|---|---|
-| macOS | `DigitalNext-<version>-arm64-mac.dmg` | The app is signed ad hoc, not notarized. Open it once, then click **Open Anyway** in System Settings > Privacy & Security. |
+| macOS | `DigitalNext-<version>-arm64-mac.dmg` | See [Install on macOS](#install-on-macos). |
 | Windows | `DigitalNext-Setup-<version>.exe` | Installs with one click for the current user. In the SmartScreen dialog, click **More info**, then **Run anyway**. |
 | Linux (Ubuntu, Debian) | `digital-next_<version>_amd64.deb` | `sudo apt install ./digital-next_<version>_amd64.deb` |
 | Linux (other) | `DigitalNext-<version>-x86_64.AppImage` | Make it executable and start it. |
+
+### Install on macOS
+
+The app needs a Mac with Apple silicon (M1 or newer). It does not run on Intel Macs.
+
+1. Download `DigitalNext-<version>-arm64-mac.dmg` from the [releases](../../releases).
+2. Open the DMG and drag **Digital Next** into **Applications**.
+3. Open the app. macOS blocks it, because the app is not notarized by Apple. Click **Done**, not **Move to Trash**.
+4. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Digital Next. Confirm with your password or Touch ID, then click **Open**.
+
+After that, the app opens normally, and a double-click on a `.dig` file opens it in Digital Next.
+
+Instead of steps 3 and 4, you can run this command once:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Digital Next.app"
+```
+
+On macOS the app cannot install updates itself, because it is not signed with an Apple developer certificate. It shows a new version with a **Download** button. Install the new DMG the same way; steps 3 and 4 (or the command) are necessary again for each new version.
 
 ### Updates
 
