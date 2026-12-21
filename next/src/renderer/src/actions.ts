@@ -115,10 +115,16 @@ export async function save(d: DocState | undefined = activeDoc(), as = false): P
   return true
 }
 
-/** Saves a document to its own file without a dialog or message. Used by auto save. */
-export async function writeDoc(d: DocState): Promise<void> {
+/**
+ * Saves a document to its own file without a dialog or message. Used by auto save.
+ * Returns 'conflict' and writes nothing if another program changed or deleted the file.
+ */
+export async function writeDoc(d: DocState): Promise<'saved' | 'conflict'> {
   if (!d.snapshot.file) throw new Error(t('untitled'))
-  applySnapshot(await core<Snapshot>('doc.save', { docId: d.id, path: d.snapshot.file }))
+  const r = await core<Snapshot | { conflict: true }>('doc.save', { docId: d.id, path: d.snapshot.file, ifUnchanged: true })
+  if ('conflict' in r) return 'conflict'
+  applySnapshot(r)
+  return 'saved'
 }
 
 /**
@@ -127,7 +133,7 @@ export async function writeDoc(d: DocState): Promise<void> {
  */
 export async function confirmClose(d: DocState): Promise<boolean> {
   if (!d.snapshot.modified) return true
-  if (!d.sim && autoSaves(d.snapshot.file) && (await writeDoc(d).then(() => true, () => false))) return true
+  if (!d.sim && autoSaves(d.snapshot.file) && (await writeDoc(d).catch(() => null)) === 'saved') return true
   useStore.setState({ activeId: d.id })
   const answer = (await dn.unsavedDialog(docTitle(d))) as 'save' | 'cancel' | 'discard'
   if (answer === 'cancel') return false

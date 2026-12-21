@@ -39,7 +39,7 @@ Zwei Zeilen laufen noch über die Brücke (Toolchain/IDE-Integration, Remote-Por
 | Zuletzt geöffnet | besser | Menü, Startseite mit Ordner, macOS-Dock-Liste. |
 | Sichern (⌘S), Sichern unter (⇧⌘S) | gleich | Gleiches XML wie Digital (Byte-gleich, `CompatibilityTest`). |
 | Ungesicherte Änderungen beim Schließen | besser | Pro Tab; auch unbenannte Schaltungen mit Inhalt fragen nach. |
-| Automatisch sichern | besser | Neu: Schaltungen und Automaten mit Datei werden 1 Sekunde nach der letzten Änderung gesichert, auch beim Schließen ohne Rückfrage. Nicht bei unbenannten Dateien, mitgelieferten Beispielen und während der Simulation. Ablage → "Automatisch sichern" schaltet es ab. |
+| Automatisch sichern | besser | Neu: Schaltungen und Automaten mit Datei werden 1 Sekunde nach der letzten Änderung gesichert, auch beim Schließen ohne Rückfrage. Sofort, wenn das Fenster den Fokus verliert. Schreibt über eine Hilfsdatei, sodass ein Absturz keine halbe Datei hinterlässt. Überschreibt keine Datei, die ein anderes Programm geändert oder gelöscht hat. Nicht bei unbenannten Dateien, mitgelieferten Beispielen und während der Simulation. Ablage → "Automatisch sichern" schaltet es ab. |
 | `.dig` per Doppelklick im Finder | gleich | Dateizuordnung im App-Bundle. |
 | Datei auf das Fenster ziehen | besser | Neu. |
 | Datei extern geändert | besser | Neu: Tab lädt die Datei neu, wenn sie keine ungesicherten Änderungen hat. |

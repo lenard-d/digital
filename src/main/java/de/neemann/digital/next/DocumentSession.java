@@ -205,7 +205,7 @@ public final class DocumentSession {
      * @throws ModifyException ModifyException
      */
     public void save(File target) throws IOException, ModifyException {
-        getCircuit().save(target);
+        SafeFile.write(target, getCircuit()::save);
         loadedStamp = target.lastModified();
         undo.applyWithoutHistory(circuit -> circuit.setOrigin(target));
         undo.saved();
@@ -215,6 +215,16 @@ public final class DocumentSession {
         if (newRoot)
             library.setRootFilePath(target.getParentFile());
         version++;
+    }
+
+    /**
+     * True if another program changed, moved or deleted the file since it was loaded or saved.
+     * Auto save does not overwrite such a file.
+     *
+     * @return true if the file on disk is not the one this document knows
+     */
+    public boolean changedOnDisk() {
+        return file != null && (!file.exists() || file.lastModified() != loadedStamp);
     }
 
     /**

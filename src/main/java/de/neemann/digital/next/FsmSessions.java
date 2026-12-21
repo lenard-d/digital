@@ -39,6 +39,8 @@ public final class FsmSessions {
     private static final class Session {
         private FSM fsm;
         private File file;
+        /** Modification time of the file when it was loaded or saved. */
+        private long stamp;
         private final ArrayList<String> undo = new ArrayList<>();
         private final ArrayList<String> redo = new ArrayList<>();
         /** The machine as last opened or saved; "modified" compares against it, so undo back to it is clean. */
@@ -69,6 +71,7 @@ public final class FsmSessions {
             s.file = new File(p.getString("path"));
             s.fsm = FSM.loadFSM(s.file);
             s.saved = xml(s.fsm);
+            s.stamp = s.file.lastModified();
             return f.add(s);
         });
         handlers.put("fsm.save", p -> {
@@ -76,7 +79,11 @@ public final class FsmSessions {
             File target = p.has("path") ? new File(p.getString("path")) : s.file;
             if (target == null)
                 throw new IOException("no file name");
-            s.fsm.save(target);
+            // Auto save asks for this: it never overwrites a change made by another program.
+            if (p.optBoolean("ifUnchanged") && target.equals(s.file) && (!target.exists() || target.lastModified() != s.stamp))
+                return new JSONObject().put("conflict", true);
+            SafeFile.write(target, s.fsm::save);
+            s.stamp = target.lastModified();
             s.file = target;
             s.saved = xml(s.fsm);
             return f.describe(p.getInt(ID));

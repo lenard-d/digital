@@ -47,10 +47,16 @@ export async function saveMachine(m: MachineTab, as = false): Promise<boolean> {
   return true
 }
 
-/** Saves a state machine to its own file without a dialog or message. Used by auto save. */
-export async function writeMachine(m: MachineTab): Promise<void> {
+/**
+ * Saves a state machine to its own file without a dialog or message. Used by auto save.
+ * Returns 'conflict' and writes nothing if another program changed or deleted the file.
+ */
+export async function writeMachine(m: MachineTab): Promise<'saved' | 'conflict'> {
   if (!m.fsm.file) throw new Error(t('fsmUntitled'))
-  await machineCall(m, 'fsm.save', { path: m.fsm.file })
+  const r = await core<Fsm | { conflict: true }>('fsm.save', { fsmId: m.fsm.fsmId, path: m.fsm.file, ifUnchanged: true })
+  if ('conflict' in r) return 'conflict'
+  useStore.getState().setMachine(m.id, () => ({ fsm: r }))
+  return 'saved'
 }
 
 /**
@@ -59,7 +65,7 @@ export async function writeMachine(m: MachineTab): Promise<void> {
  */
 export async function confirmCloseMachine(m: MachineTab): Promise<boolean> {
   if (!m.fsm.modified) return true
-  if (autoSaves(m.fsm.file) && (await writeMachine(m).then(() => true, () => false))) return true
+  if (autoSaves(m.fsm.file) && (await writeMachine(m).catch(() => null)) === 'saved') return true
   useStore.setState({ activeId: m.id })
   const answer = (await dn.unsavedDialog(machineTitle(m))) as 'save' | 'cancel' | 'discard'
   if (answer === 'cancel') return false

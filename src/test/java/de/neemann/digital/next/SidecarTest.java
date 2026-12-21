@@ -58,6 +58,38 @@ public class SidecarTest extends TestCase {
         return o;
     }
 
+    /**
+     * Auto save sends "ifUnchanged": a file changed or deleted by another program is not
+     * overwritten. A manual save still overwrites it. No temporary file stays behind.
+     */
+    public void testAutoSaveKeepsExternalChanges() throws Exception {
+        File dir = Files.createTempDirectory("dn-autosave").toFile();
+        File file = new File(dir, "a.dig");
+        int doc = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", doc, "name", "And", "x", 100, "y", 100));
+        call("doc.save", p("docId", doc, "path", file.getPath()));
+
+        call("doc.insertElement", p("docId", doc, "name", "Or", "x", 200, "y", 100));
+        JSONObject s = call("doc.save", p("docId", doc, "path", file.getPath(), "ifUnchanged", true));
+        assertFalse(s.getBoolean("modified"));
+
+        Files.writeString(file.toPath(), "changed by another program");
+        assertTrue(file.setLastModified(file.lastModified() + 5000));
+        call("doc.insertElement", p("docId", doc, "name", "Not", "x", 300, "y", 100));
+        s = call("doc.save", p("docId", doc, "path", file.getPath(), "ifUnchanged", true));
+        assertTrue(s.optBoolean("conflict"));
+        assertEquals("changed by another program", Files.readString(file.toPath()));
+
+        assertTrue(file.delete());
+        assertTrue(call("doc.save", p("docId", doc, "path", file.getPath(), "ifUnchanged", true)).optBoolean("conflict"));
+        assertFalse(file.exists());
+
+        s = call("doc.save", p("docId", doc, "path", file.getPath()));
+        assertFalse(s.getBoolean("modified"));
+        assertTrue(Files.readString(file.toPath()).contains("<circuit>"));
+        assertEquals(1, dir.listFiles().length);
+    }
+
     public void testEditUndoSave() throws Exception {
         JSONObject s = call("doc.new", p());
         int doc = s.getInt("docId");

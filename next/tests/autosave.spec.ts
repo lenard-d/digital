@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { copyFileSync, mkdtempSync, readFileSync, statSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { command, launch, quit } from './app'
@@ -56,6 +56,44 @@ test('auto save writes a changed file and can be turned off', async () => {
   await command(app, 'closeTab')
   await expect(win.locator('.tab')).toHaveCount(0)
   expect(readFileSync(file, 'utf8')).not.toBe(second)
+  await quit(app)
+})
+
+test('auto save saves at once when the window loses the focus', async () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'dn-autosave-')), 'Inverter.dig')
+  copyFileSync(EXAMPLE, file)
+  const original = readFileSync(file, 'utf8')
+  const { app, win } = await launch()
+  await openAndEdit(app, win, file)
+  await win.evaluate(() => window.dispatchEvent(new Event('blur')))
+  // Well before the 1 s delay.
+  await expect(win.locator('.tab.active')).not.toHaveClass(/modified/, { timeout: 500 })
+  expect(readFileSync(file, 'utf8')).not.toBe(original)
+  await quit(app)
+})
+
+test('auto save does not overwrite a change made by another program', async () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'dn-autosave-')), 'Inverter.dig')
+  copyFileSync(EXAMPLE, file)
+  const { app, win } = await launch()
+  await command(app, 'openPath', file)
+  await expect(win.locator('.tab.active')).toHaveAttribute('title', file)
+
+  const external = readFileSync(file, 'utf8').replace('</circuit>', '<!-- other program --></circuit>')
+  writeFileSync(file, external)
+  const later = new Date(Date.now() + 5000)
+  utimesSync(file, later, later)
+
+  await editActive(app, win)
+  await expect(win.locator('.toast.error')).toBeVisible()
+  await win.waitForTimeout(1500)
+  await expect(win.locator('.tab.active')).toHaveClass(/modified/)
+  expect(readFileSync(file, 'utf8')).toBe(external)
+
+  // "Save" overwrites it on purpose.
+  await command(app, 'save')
+  await expect(win.locator('.tab.active')).not.toHaveClass(/modified/)
+  expect(readFileSync(file, 'utf8')).not.toBe(external)
   await quit(app)
 })
 

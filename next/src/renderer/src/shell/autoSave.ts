@@ -15,10 +15,12 @@ export async function setAutoSave(on: boolean): Promise<void> {
 }
 
 /**
- * Saves circuits and state machines that have a file shortly after each change.
+ * Saves circuits and state machines that have a file shortly after each change,
+ * and at once when the window loses the focus (for example to open the file elsewhere).
  * Skips untitled tabs, the bundled examples and circuits while they simulate
- * (they are saved after the simulation stops). If a save fails, the tab shows one
- * error and waits until the user saves it.
+ * (they are saved after the simulation stops). Never overwrites a file that another
+ * program changed or deleted. If a save fails or meets such a change, the tab shows one
+ * message and waits until the user saves it.
  */
 export function useAutoSave(): void {
   useEffect(() => {
@@ -30,13 +32,27 @@ export function useAutoSave(): void {
       const s = useStore.getState()
       const d = s.docs.find((x) => x.id === id)
       const m = s.machines.find((x) => x.id === id)
+      const name = d ? docTitle(d) : m ? machineTitle(m) : ''
       try {
-        if (d?.snapshot.modified && !d.sim && autoSaves(d.snapshot.file)) await writeDoc(d)
-        else if (m?.fsm.modified && autoSaves(m.fsm.file)) await writeMachine(m)
+        let result: 'saved' | 'conflict' | null = null
+        if (d?.snapshot.modified && !d.sim && autoSaves(d.snapshot.file)) result = await writeDoc(d)
+        else if (m?.fsm.modified && autoSaves(m.fsm.file)) result = await writeMachine(m)
+        if (result === 'conflict') {
+          failed.add(id)
+          toast(t('autoSaveConflict', name), 'error')
+        }
       } catch (e) {
         failed.add(id)
-        const name = d ? docTitle(d) : m ? machineTitle(m) : ''
         toast(t('autoSaveFailed', name, e instanceof Error ? e.message : String(e)), 'error')
+      }
+    }
+
+    /** Saves all waiting tabs now instead of after the delay. */
+    const flush = (): void => {
+      for (const [id, p] of pending) {
+        clearTimeout(p.timer)
+        pending.delete(id)
+        void write(id)
       }
     }
 
@@ -67,8 +83,10 @@ export function useAutoSave(): void {
 
     check()
     const off = useStore.subscribe(check)
+    window.addEventListener('blur', flush)
     return () => {
       off()
+      window.removeEventListener('blur', flush)
       for (const p of pending.values()) clearTimeout(p.timer)
     }
   }, [])

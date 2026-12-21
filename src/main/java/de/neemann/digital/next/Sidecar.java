@@ -181,6 +181,9 @@ public final class Sidecar {
             File target = path != null ? new File(path) : d.getFile();
             if (target == null)
                 throw new IOException("no file name");
+            // Auto save asks for this: it never overwrites a change made by another program.
+            if (p.optBoolean("ifUnchanged") && target.equals(d.getFile()) && d.changedOnDisk())
+                return new JSONObject().put("conflict", true);
             d.save(target);
             for (DocumentSession other : docs.values())
                 if (other != d) {
