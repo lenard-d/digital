@@ -15,11 +15,11 @@
     "start": "electron-vite preview",
     "sidecar": "node scripts/build-sidecar.mjs",
     "runtime": "node scripts/build-runtime.mjs",
-    "dist:mac": "pnpm build && electron-builder --mac --arm64",
-    "dist:linux": "pnpm build && electron-builder --linux --x64",
+    "dist:mac": "pnpm build && electron-builder --mac --arm64 --publish never",
+    "dist:linux": "pnpm build && electron-builder --linux --x64 --publish never",
     "test": "vitest run",
     "test:e2e": "node scripts/background-electron.mjs && electron-vite build && playwright test",
-    "dist:win": "pnpm build && electron-builder --win --x64"
+    "dist:win": "pnpm build && electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
@@ -30,16 +30,19 @@
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
     "zustand": "^5.1.0"
   },
   "desktopName": "digital-next.desktop",
   "repository": {
     "type": "git",
     "url": "https://github.com/lenard-d/digital.git"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

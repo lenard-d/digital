@@ -24,6 +24,6 @@ const docu = join(repo, 'target', 'docu')
 if (existsSync(docu)) {
   for (const f of readdirSync(docu)) if (f.endsWith('.pdf')) cpSync(join(docu, f), join(res, 'docu', f))
 } else console.warn('no target/docu: run "mvn test" first to include the PDF manual')
-// The Windows installer shows the license (GPL-3.0) of Digital.
+// The packages include the license (GPL-3.0) of Digital as LICENSE.txt.
 cpSync(join(repo, 'LICENSE'), resolve(import.meta.dirname, '../build/license.txt'))
 console.log('sidecar and examples copied to', res)

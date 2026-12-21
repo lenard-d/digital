@@ -270,6 +270,15 @@ const de = {
   dropToOpen: 'Loslassen, um zu öffnen',
   notSupported: 'Diese Funktion ist in Digital Next noch nicht verfügbar.',
   exampleFolder: 'Beispielordner öffnen',
+  checkUpdates: 'Nach Updates suchen …',
+  updateAvailable: 'Version {0} ist verfügbar.',
+  updateReady: 'Version {0} ist bereit.',
+  updateDownload: 'Herunterladen',
+  updateRestart: 'Neu starten',
+  updateLatest: 'Digital Next {0} ist die neueste Version.',
+  updateDownloading: 'Version {0} wird geladen. Sie wird beim Beenden installiert.',
+  updateFailed: 'Die Suche nach Updates ist fehlgeschlagen.',
+  updateOff: 'Diese Version sucht nicht nach Updates.',
 } as const
 
 export type StringKey = keyof typeof de
@@ -540,6 +549,15 @@ const en: Record<StringKey, string> = {
   dropToOpen: 'Release to open',
   notSupported: 'This function is not available in Digital Next yet.',
   exampleFolder: 'Open examples folder',
+  checkUpdates: 'Check for Updates …',
+  updateAvailable: 'Version {0} is available.',
+  updateReady: 'Version {0} is ready.',
+  updateDownload: 'Download',
+  updateRestart: 'Restart',
+  updateLatest: 'Digital Next {0} is the newest version.',
+  updateDownloading: 'Version {0} is downloading. It is installed when you quit.',
+  updateFailed: 'The check for updates failed.',
+  updateOff: 'This version does not check for updates.',
 }
 
 let current: Record<StringKey, string> = de

@@ -1,7 +1,8 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, shell, type MenuItemConstructorOptions } from 'electron'
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { Sidecar } from './sidecar'
+import { Updater } from './updater'
 import { MENUS, HELP_ITEMS, type CommandSpec, type CommandId } from '../shared/commands'
 import { setLanguage, t } from '../shared/i18n'
 
@@ -23,6 +24,10 @@ const pendingFiles: string[] = []
 const sidecar = new Sidecar((name, params) => {
   mainWindow?.webContents.send('sidecar:event', name, params)
 })
+
+const updater = new Updater((s) => mainWindow?.webContents.send('update:status', s), background)
+/** Set by "Restart" in the update notice: the normal close flow (with its save questions) installs the update. */
+let installOnClose = false
 
 // ---------- persistent app state (window bounds, recent files, theme) ----------
 
@@ -205,6 +210,7 @@ function buildMenu(): void {
       label: t('appName'),
       submenu: [
         { label: t('about'), click: () => send('about') },
+        { label: t('checkUpdates'), click: () => void updater.checkNow(mainWindow) },
         { type: 'separator' },
         { label: t('settings'), accelerator: 'CmdOrCtrl+,', click: () => openSettings('general') },
         { type: 'separator' },
@@ -253,7 +259,9 @@ function buildMenu(): void {
     template.push({ label: t(m.label), submenu })
   }
   template.push({ role: 'windowMenu', label: t('menuWindow') })
-  template.push({ role: 'help', label: t('menuHelp'), submenu: HELP_ITEMS.map(item) })
+  const help: MenuItemConstructorOptions[] = HELP_ITEMS.map(item)
+  if (!isMac) help.push({ type: 'separator' }, { label: t('checkUpdates'), click: () => void updater.checkNow(mainWindow) })
+  template.push({ role: 'help', label: t('menuHelp'), submenu: help })
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
 
@@ -385,7 +393,16 @@ function registerIpc(): void {
     if (!mainWindow) return
     ;(mainWindow as BrowserWindow & { closeConfirmed?: boolean }).closeConfirmed = true
     mainWindow.close()
-    if (quitting || !isMac) app.quit()
+    if (installOnClose) updater.installAndRestart()
+    else if (quitting || !isMac) app.quit()
+  })
+
+  ipcMain.handle('update:status', () => updater.current())
+  ipcMain.handle('update:act', () => {
+    if (updater.current()?.state !== 'ready') return updater.openDownloadPage()
+    // If the user cancels a save question, the update still installs on the next quit.
+    installOnClose = true
+    mainWindow?.close()
   })
 }
 
@@ -434,10 +451,46 @@ app.whenReady().then(() => {
   buildMenu()
   sidecar.start()
   createWindow()
+  updater.start()
+  if (process.env.DN_SMOKE_TEST === '1') void smokeTest()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
+
+/**
+ * Start test for installed packages (scripts/start-test.mjs): passes when the Java core
+ * answers and the window has loaded, then quits. Writes its result lines to stdout and,
+ * because a Windows GUI app has no console, to the file DN_SMOKE_OUT.
+ */
+async function smokeTest(): Promise<void> {
+  const report = (line: string): void => {
+    console.log(line)
+    if (process.env.DN_SMOKE_OUT) appendFileSync(process.env.DN_SMOKE_OUT, line + '\n')
+  }
+  const fail = (why: string): void => {
+    report(`DN_SMOKE_FAIL ${why}`)
+    app.exit(1)
+  }
+  const timer = setTimeout(() => fail('timeout'), 120_000)
+  try {
+    const hello = (await sidecar.request('app.hello', {})) as { language?: string }
+    for (;;) {
+      const ready = await mainWindow?.webContents.executeJavaScript(`document.querySelector('.app[data-ready="true"]') !== null`).catch(() => false)
+      if (ready) break
+      await new Promise((r) => setTimeout(r, 500))
+    }
+    // With a test feed, also wait for the update check (first check after 10 s).
+    while (process.env.DN_UPDATE_URL && !updater.current()) await new Promise((r) => setTimeout(r, 500))
+    const u = updater.current()
+    if (u) report(`DN_SMOKE_UPDATE ${updater.mode} ${u.state} ${u.version}`)
+    clearTimeout(timer)
+    report(`DN_SMOKE_OK ${app.getVersion()} ${hello.language ?? ''}`)
+    app.exit(0)
+  } catch (e) {
+    fail(String((e as Error).message ?? e))
+  }
+}
 
 app.on('window-all-closed', () => {
   if (!isMac) app.quit()

@@ -27,13 +27,18 @@ Digital Next uses its own settings files (`~/.digitalnext.cfg`, `~/.digitalnext-
 
 ## Download
 
-Packages for macOS (Apple silicon), Windows (installer) and Linux (AppImage, `.deb`) are attached to the [releases](../../releases).
+Packages for macOS (Apple silicon), Windows and Linux are attached to the [releases](../../releases). A Java runtime is included.
 
-The macOS app is signed ad hoc, not notarized. On first start, right-click the app and choose **Open**, or run:
+| System | File | First start |
+|---|---|---|
+| macOS | `DigitalNext-<version>-arm64-mac.dmg` | The app is signed ad hoc, not notarized. Open it once, then click **Open Anyway** in System Settings > Privacy & Security. |
+| Windows | `DigitalNext-Setup-<version>.exe` | Installs with one click for the current user. In the SmartScreen dialog, click **More info**, then **Run anyway**. |
+| Linux (Ubuntu, Debian) | `digital-next_<version>_amd64.deb` | `sudo apt install ./digital-next_<version>_amd64.deb` |
+| Linux (other) | `DigitalNext-<version>-x86_64.AppImage` | Make it executable and start it. |
 
-```sh
-xattr -dr com.apple.quarantine "/Applications/Digital Next.app"
-```
+### Updates
+
+The app checks the newest release on start and every 6 hours. On Windows and from the AppImage it downloads a new version in the background and installs it when you quit or click **Restart**. On macOS and with the `.deb`, it shows the new version with a **Download** button. **Check for Updates** in the menu checks at once.
 
 ## Build
 
