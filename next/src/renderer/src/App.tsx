@@ -5,7 +5,7 @@ import { Canvas } from './canvas/Canvas'
 import { Palette } from './palette/Palette'
 import { Inspector } from './inspector/Inspector'
 import { applySnapshot, closeAll, run, showSimError, openPath, refreshFromDisk } from './actions'
-import { installShortcuts, runCommand } from './commands'
+import { installShortcuts, runCommand, runMenuCommand } from './commands'
 import { dn, core } from './api'
 import type { SimError, SimFrame, Snapshot } from './protocol'
 import { Welcome } from './shell/Welcome'
@@ -36,7 +36,7 @@ export function App(): React.JSX.Element {
 
   useEffect(() => {
     const offs = [
-      dn.onMenuCommand((id, arg) => runCommand(id, arg)),
+      dn.onMenuCommand((id, arg) => runMenuCommand(id, arg)),
       dn.onSidecarEvent((name, params) => {
         if (name === 'sim.frame') applyFrame(params as SimFrame)
         else if (name === 'doc.changed') applySnapshot(params as Snapshot)
@@ -52,6 +52,7 @@ export function App(): React.JSX.Element {
         run(
           (async () => {
             if (await closeAll()) await dn.closeOk()
+            else await dn.closeCancelled()
           })(),
         )
       }),

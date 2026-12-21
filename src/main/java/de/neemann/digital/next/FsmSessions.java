@@ -41,7 +41,12 @@ public final class FsmSessions {
         private File file;
         private final ArrayList<String> undo = new ArrayList<>();
         private final ArrayList<String> redo = new ArrayList<>();
-        private boolean modified;
+        /** The machine as last opened or saved; "modified" compares against it, so undo back to it is clean. */
+        private String saved;
+
+        private boolean isModified() throws IOException {
+            return !xml(fsm).equals(saved);
+        }
     }
 
     /**
@@ -56,12 +61,14 @@ public final class FsmSessions {
         handlers.put("fsm.new", p -> {
             Session s = new Session();
             s.fsm = new FSM();
+            s.saved = xml(s.fsm);
             return f.add(s);
         });
         handlers.put("fsm.open", p -> {
             Session s = new Session();
             s.file = new File(p.getString("path"));
             s.fsm = FSM.loadFSM(s.file);
+            s.saved = xml(s.fsm);
             return f.add(s);
         });
         handlers.put("fsm.save", p -> {
@@ -71,7 +78,7 @@ public final class FsmSessions {
                 throw new IOException("no file name");
             s.fsm.save(target);
             s.file = target;
-            s.modified = false;
+            s.saved = xml(s.fsm);
             return f.describe(p.getInt(ID));
         });
         handlers.put("fsm.close", p -> {
@@ -82,7 +89,6 @@ public final class FsmSessions {
             Session s = f.get(p);
             f.checkpoint(s);
             f.apply(s, p);
-            s.modified = true;
             return f.describe(p.getInt(ID));
         });
         handlers.put("fsm.undo", p -> {
@@ -90,7 +96,6 @@ public final class FsmSessions {
             if (!s.undo.isEmpty()) {
                 s.redo.add(xml(s.fsm));
                 s.fsm = fromXml(s.undo.remove(s.undo.size() - 1));
-                s.modified = true;
             }
             return f.describe(p.getInt(ID));
         });
@@ -99,14 +104,13 @@ public final class FsmSessions {
             if (!s.redo.isEmpty()) {
                 s.undo.add(xml(s.fsm));
                 s.fsm = fromXml(s.redo.remove(s.redo.size() - 1));
-                s.modified = true;
             }
             return f.describe(p.getInt(ID));
         });
         handlers.put("fsm.table", p -> tables.add(f.get(p).fsm.createTruthTable(STATE_SIGNAL)));
     }
 
-    private JSONObject add(Session s) {
+    private JSONObject add(Session s) throws IOException {
         int id = nextId++;
         sessions.put(id, s);
         return describe(id);
@@ -226,7 +230,7 @@ public final class FsmSessions {
         return mid.add(n.mul(from.getVisualRadius() * 1.2f));
     }
 
-    private JSONObject describe(int id) {
+    private JSONObject describe(int id) throws IOException {
         Session s = sessions.get(id);
         FSM fsm = s.fsm;
         JSONArray states = new JSONArray();
@@ -252,7 +256,7 @@ public final class FsmSessions {
         return new JSONObject()
                 .put(ID, id)
                 .put("file", s.file == null ? JSONObject.NULL : s.file.getPath())
-                .put("modified", s.modified)
+                .put("modified", s.isModified())
                 .put("canUndo", !s.undo.isEmpty())
                 .put("canRedo", !s.redo.isEmpty())
                 .put("states", states)

@@ -21,7 +21,7 @@ export async function openMachine(path: string | null): Promise<void> {
   const open = path && st.machines.find((m) => m.fsm.file === path)
   if (open) return st.set({ activeId: open.id })
   const fsm = await core<Fsm>(path ? 'fsm.open' : 'fsm.new', path ? { path } : {})
-  st.addMachine({ id: nextTabId--, fsm, view: { x: 400, y: 300, scale: 0.8 } })
+  st.addMachine({ id: nextTabId--, fsm, view: { x: 400, y: 300, scale: 0.8 }, fit: !!path })
   if (path) await dn.addRecent(path)
 }
 

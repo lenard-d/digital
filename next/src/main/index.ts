@@ -396,11 +396,15 @@ function registerIpc(): void {
     if (installOnClose) updater.installAndRestart()
     else if (quitting || !isMac) app.quit()
   })
+  // The user kept the window open: a later close must not quit or install the update.
+  ipcMain.handle('app:close-cancelled', () => {
+    installOnClose = false
+    quitting = false
+  })
 
   ipcMain.handle('update:status', () => updater.current())
   ipcMain.handle('update:act', () => {
     if (updater.current()?.state !== 'ready') return updater.openDownloadPage()
-    // If the user cancels a save question, the update still installs on the next quit.
     installOnClose = true
     mainWindow?.close()
   })

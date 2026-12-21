@@ -309,8 +309,17 @@ public class SidecarTest extends TestCase {
         JSONObject table = call("fsm.table", p("fsmId", id));
         assertTrue(table.getJSONArray("outputs").toString().contains("Y"));
         File file = File.createTempFile("next", ".fsm");
-        call("fsm.save", p("fsmId", id, "path", file.getPath()));
+        f = call("fsm.save", p("fsmId", id, "path", file.getPath()));
+        assertFalse(f.getBoolean("modified"));
+        // an edit marks the machine as changed; undo back to the saved state makes it clean again
+        f = call("fsm.edit", p("fsmId", id, "op", "updateState", "index", 1, "values", "Y=0"));
+        assertTrue(f.getBoolean("modified"));
+        f = call("fsm.undo", p("fsmId", id));
+        assertFalse(f.getBoolean("modified"));
+        f = call("fsm.redo", p("fsmId", id));
+        assertTrue(f.getBoolean("modified"));
         JSONObject again = call("fsm.open", p("path", file.getPath()));
+        assertFalse(again.getBoolean("modified"));
         assertEquals(2, again.getJSONArray("transitions").length());
         file.delete();
     }
