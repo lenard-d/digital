@@ -15,7 +15,7 @@ Stand: 2026-12-06, zweite Runde (nach Nutzer-Feedback).
 
 | Bereich | gleich | besser | Brücke | fehlt |
 |---|---|---|---|---|
-| Dateien | 7 | 6 | 0 | 0 |
+| Dateien | 7 | 7 | 0 | 0 |
 | Bearbeiten | 12 | 18 | 0 | 0 |
 | Ansicht | 5 | 6 | 0 | 0 |
 | Simulation | 9 | 7 | 0 | 0 |
@@ -26,7 +26,7 @@ Stand: 2026-12-06, zweite Runde (nach Nutzer-Feedback).
 | Einstellungen | 3 | 3 | 0 | 0 |
 | Hilfe und Lernen | 2 | 3 | 0 | 0 |
 | Plattform | 0 | 7 | 0 | 0 |
-| **Summe** | 67 | 71 | 2 | 0 |
+| **Summe** | 67 | 72 | 2 | 0 |
 
 Zwei Zeilen laufen noch über die Brücke (Toolchain/IDE-Integration, Remote-Port für den Assembler). Beide sind Anbindungen an externe Programme, nicht Teil der Schaltungsarbeit.
 
@@ -39,6 +39,7 @@ Zwei Zeilen laufen noch über die Brücke (Toolchain/IDE-Integration, Remote-Por
 | Zuletzt geöffnet | besser | Menü, Startseite mit Ordner, macOS-Dock-Liste. |
 | Sichern (⌘S), Sichern unter (⇧⌘S) | gleich | Gleiches XML wie Digital (Byte-gleich, `CompatibilityTest`). |
 | Ungesicherte Änderungen beim Schließen | besser | Pro Tab; auch unbenannte Schaltungen mit Inhalt fragen nach. |
+| Automatisch sichern | besser | Neu: Schaltungen und Automaten mit Datei werden 1 Sekunde nach der letzten Änderung gesichert, auch beim Schließen ohne Rückfrage. Nicht bei unbenannten Dateien, mitgelieferten Beispielen und während der Simulation. Ablage → "Automatisch sichern" schaltet es ab. |
 | `.dig` per Doppelklick im Finder | gleich | Dateizuordnung im App-Bundle. |
 | Datei auf das Fenster ziehen | besser | Neu. |
 | Datei extern geändert | besser | Neu: Tab lädt die Datei neu, wenn sie keine ungesicherten Änderungen hat. |

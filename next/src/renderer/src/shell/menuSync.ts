@@ -28,7 +28,7 @@ export function useMenuSync(): void {
         simStep: sim && !!d?.sim?.canStep, simRunToBreak: sim && !!d?.sim?.canRunToBreak, simClock: sim && d?.sim?.clocks === 1,
         runTests: editable, values: has, graph: has, truthTable: editable, stats: editable,
       }
-      const checked = { togglePalette: s.paletteOpen, toggleInspector: s.inspectorOpen, togglePanel: s.panelOpen, presentation: s.presentation }
+      const checked = { autoSave: s.autoSave, togglePalette: s.paletteOpen, toggleInspector: s.inspectorOpen, togglePanel: s.panelOpen, presentation: s.presentation }
       const key = JSON.stringify([enabled, checked])
       if (key === last) return
       last = key

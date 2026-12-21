@@ -1,5 +1,5 @@
 import { core, CoreError, dn } from './api'
-import { activeDoc, applyFrame, cacheItems, EMPTY_SEL, toast, useStore, type DocState, type Selection } from './store'
+import { activeDoc, applyFrame, autoSaves, cacheItems, EMPTY_SEL, toast, useStore, type DocState, type Selection } from './store'
 import type { LibNode, SimError, SimFrame, Snapshot, TestResults } from './protocol'
 import { t } from '../../shared/i18n'
 import { confirmCloseMachine, openMachine } from './fsm/machines'
@@ -115,9 +115,19 @@ export async function save(d: DocState | undefined = activeDoc(), as = false): P
   return true
 }
 
-/** Asks to save unsaved changes. Returns false if the user cancels. */
+/** Saves a document to its own file without a dialog or message. Used by auto save. */
+export async function writeDoc(d: DocState): Promise<void> {
+  if (!d.snapshot.file) throw new Error(t('untitled'))
+  applySnapshot(await core<Snapshot>('doc.save', { docId: d.id, path: d.snapshot.file }))
+}
+
+/**
+ * Asks to save unsaved changes. Returns false if the user cancels.
+ * With auto save on, a file is saved without the question; if that fails, the question comes.
+ */
 export async function confirmClose(d: DocState): Promise<boolean> {
   if (!d.snapshot.modified) return true
+  if (!d.sim && autoSaves(d.snapshot.file) && (await writeDoc(d).then(() => true, () => false))) return true
   useStore.setState({ activeId: d.id })
   const answer = (await dn.unsavedDialog(docTitle(d))) as 'save' | 'cancel' | 'discard'
   if (answer === 'cancel') return false

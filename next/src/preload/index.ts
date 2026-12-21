@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateStatus } from '../shared/update'
+import type { AppInfo } from '../shared/appInfo'
 
 type Listener = (...args: unknown[]) => void
 
@@ -17,10 +18,11 @@ const api = {
   onCloseRequest: (cb: () => void) => on('app:close-request', cb),
   closeOk: () => ipcRenderer.invoke('app:close-ok'),
   closeCancelled: () => ipcRenderer.invoke('app:close-cancelled'),
-  info: () => ipcRenderer.invoke('app:info'),
+  info: (): Promise<AppInfo> => ipcRenderer.invoke('app:info'),
   openManual: (lang: string) => ipcRenderer.invoke('app:manual', lang),
   pendingFiles: () => ipcRenderer.invoke('app:pending-files'),
   addRecent: (path: string) => ipcRenderer.invoke('app:add-recent', path),
+  setAutoSave: (on: boolean) => ipcRenderer.invoke('app:set-auto-save', on),
   saveLayout: (layout: Record<string, unknown>) => ipcRenderer.invoke('app:save-layout', layout),
   setLanguage: (lang: string) => ipcRenderer.invoke('app:set-language', lang),
   setMenuState: (s: { enabled: Record<string, boolean>; checked: Record<string, boolean> }) => ipcRenderer.invoke('menu:state', s),

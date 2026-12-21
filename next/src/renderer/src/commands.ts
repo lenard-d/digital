@@ -13,6 +13,7 @@ import { exportImage, exportHdl, exportZip } from './exporting'
 import { GRID } from './canvas/geometry'
 import { isTyping, modalOpen } from './canvas/Canvas'
 import { closeMachine, machineCall, openMachine, saveMachine } from './fsm/machines'
+import { setAutoSave } from './shell/autoSave'
 
 const view = (detail: string): void => {
   window.dispatchEvent(new CustomEvent('dn-view', { detail }))
@@ -46,6 +47,7 @@ export function runCommand(id: CommandId | string, arg?: unknown): void {
     case 'openPath': return run(openPath(String(arg)))
     case 'save': return void run(save())
     case 'saveAs': return void run(save(d, true))
+    case 'autoSave': return run(setAutoSave(!st.autoSave))
     case 'closeTab':
       // ⌘W on an empty window closes the window, as in other Mac apps.
       if (!d) return void dn.closeOk()

@@ -5,6 +5,7 @@ import { Sidecar } from './sidecar'
 import { Updater } from './updater'
 import { MENUS, HELP_ITEMS, type CommandSpec, type CommandId } from '../shared/commands'
 import { setLanguage, t } from '../shared/i18n'
+import type { AppInfo } from '../shared/appInfo'
 
 const isMac = process.platform === 'darwin'
 /**
@@ -37,6 +38,8 @@ type AppState = {
   recent: string[]
   theme: 'system' | 'light' | 'dark'
   layout?: Record<string, unknown>
+  /** Off only when the user turned it off; new installs save automatically. */
+  autoSave?: boolean
 }
 
 const statePath = (): string => join(app.getPath('userData'), 'state.json')
@@ -298,13 +301,14 @@ function registerIpc(): void {
     return true
   })
 
-  ipcMain.handle('app:info', () => ({
+  ipcMain.handle('app:info', (): AppInfo => ({
     platform: process.platform,
     version: app.getVersion(),
     recent: state.recent.filter(existsSync),
     examples: examplesPath(),
     theme: state.theme,
     layout: state.layout ?? {},
+    autoSave: state.autoSave ?? true,
   }))
 
   ipcMain.handle('app:pending-files', () => pendingFiles.splice(0))
@@ -313,6 +317,11 @@ function registerIpc(): void {
 
   ipcMain.handle('app:save-layout', (_e, layout: Record<string, unknown>) => {
     state.layout = layout
+    saveState()
+  })
+
+  ipcMain.handle('app:set-auto-save', (_e, on: boolean) => {
+    state.autoSave = on
     saveState()
   })
 
