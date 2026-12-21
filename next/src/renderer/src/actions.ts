@@ -18,9 +18,18 @@ function report(e: unknown): void {
   if (e instanceof CoreError && e.detail) console.warn(e.detail)
 }
 
+const pending = new Set<Promise<unknown>>()
+
 /** Runs an async action and reports errors as a toast. */
 export function run(p: Promise<unknown>): void {
-  p.catch(report)
+  pending.add(p)
+  p.catch(report).finally(() => pending.delete(p))
+}
+
+/** Resolves when every action started with run() has finished and the result is drawn. */
+export async function settled(): Promise<void> {
+  while (pending.size) await Promise.allSettled([...pending])
+  await new Promise((r) => requestAnimationFrame(r))
 }
 
 async function loadLibrary(docId: number): Promise<void> {

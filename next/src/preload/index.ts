@@ -16,6 +16,7 @@ const api = {
   onMenuCommand: (cb: (id: string, arg?: unknown) => void) => on('menu:command', cb as Listener),
   onCloseRequest: (cb: () => void) => on('app:close-request', cb),
   closeOk: () => ipcRenderer.invoke('app:close-ok'),
+  closeCancelled: () => ipcRenderer.invoke('app:close-cancelled'),
   info: () => ipcRenderer.invoke('app:info'),
   openManual: (lang: string) => ipcRenderer.invoke('app:manual', lang),
   pendingFiles: () => ipcRenderer.invoke('app:pending-files'),

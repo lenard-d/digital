@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { Fsm, TruthTableResult, Display, FolderTestFile, ElementInfo, IoDevice, LibNode, SimFrame, Snapshot, TestResults, WireInfo } from './protocol'
 import type { View } from './canvas/geometry'
 import { appendValues, resetValues } from './panels/values'
+import type { MachineView } from './fsm/fit'
 
 /** Cache of SVG fragments by content key. Shared by all documents. */
 export const svgCache = new Map<string, string>()
@@ -48,7 +49,9 @@ export type MachineTab = {
   id: number
   fsm: Fsm
   /** Pan and zoom of the editor, kept while other tabs are shown. */
-  view: { x: number; y: number; scale: number }
+  view: MachineView
+  /** Fit the view to the diagram when the editor is laid out next (after opening a file, or ⌘0). */
+  fit?: boolean
 }
 
 export type PanelTab = 'tests' | 'values' | 'io' | 'displays'

@@ -2,7 +2,7 @@ import { allCommands, type CommandId } from '../../shared/commands'
 import {
   applySnapshot, edit,
   closeDoc, copySelection, deleteSelection, newDoc, nudgeSelection, openDialog, openPath, redo, rotateSelection, run,
-  runTests, save, selectAll, simCall, startSim, stopSim, undo,
+  runTests, save, selectAll, settled, simCall, startSim, stopSim, undo,
 } from './actions'
 import { activeDoc, activeMachine, toast, useStore, type MachineTab } from './store'
 import type { FolderTestFile, LibNode, Snapshot } from './protocol'
@@ -17,6 +17,18 @@ import { closeMachine, machineCall, openMachine, saveMachine } from './fsm/machi
 const view = (detail: string): void => {
   window.dispatchEvent(new CustomEvent('dn-view', { detail }))
 }
+
+let menuCommandsDone = 0
+
+/**
+ * Runs a command from the application menu and counts it when its work is done.
+ * UI tests wait for this count, so they do not read the state too early.
+ */
+export function runMenuCommand(id: string, arg?: unknown): void {
+  runCommand(id, arg)
+  void settled().then(() => menuCommandsDone++)
+}
+export const menuCommandsDoneCount = (): number => menuCommandsDone
 
 /** Runs a command from the menu, the command palette or a shortcut. */
 export function runCommand(id: CommandId | string, arg?: unknown): void {
@@ -209,6 +221,9 @@ function runMachineCommand(id: string, m: MachineTab): boolean {
       return true
     case 'closeTab':
       run(closeMachine(m))
+      return true
+    case 'fit':
+      useStore.getState().setMachine(m.id, () => ({ fit: true }))
       return true
     case 'undo':
     case 'redo':

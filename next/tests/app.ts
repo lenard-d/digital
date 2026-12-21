@@ -13,15 +13,24 @@ export async function launch(): Promise<{ app: ElectronApplication; win: Page }>
   return { app, win }
 }
 
-export function command(app: ElectronApplication, id: string, arg?: unknown): Promise<void> {
+type CommandCount = { __dnCommandsDone: () => number }
+
+/**
+ * Sends a menu command to the editor window, as the application menu does, and waits until the
+ * app has finished its work for it. Commands that wait for a system dialog never finish here.
+ */
+export async function command(app: ElectronApplication, id: string, arg?: unknown): Promise<void> {
   // the editor window is the one without "#settings" in its address
-  return app.evaluate(
+  const win = app.windows().find((w) => !w.url().includes('#settings'))!
+  const before = await win.evaluate(() => (window as unknown as CommandCount).__dnCommandsDone())
+  await app.evaluate(
     ({ BrowserWindow }, [i, a]) =>
       BrowserWindow.getAllWindows()
         .find((w) => !w.webContents.getURL().includes('#settings'))!
         .webContents.send('menu:command', i, a),
     [id, arg] as const,
   )
+  await win.waitForFunction((n) => (window as unknown as CommandCount).__dnCommandsDone() > n, before)
 }
 
 /** Screen position of a pin, computed from the document state and the canvas view. */

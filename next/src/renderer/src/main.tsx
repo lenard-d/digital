@@ -2,11 +2,12 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { SettingsWindow } from './shell/SettingsWindow'
 import { useStore } from './store'
+import { menuCommandsDoneCount } from './commands'
 import './styles/tokens.css'
 import './styles/app.css'
 
 // Read-only state access for automated UI tests.
-;(window as unknown as { __dnState: () => unknown }).__dnState = () => useStore.getState()
+Object.assign(window, { __dnState: () => useStore.getState(), __dnCommandsDone: menuCommandsDoneCount })
 
 // Platform for small layout differences (traffic lights on macOS, menu bar in the window elsewhere).
 document.documentElement.dataset.platform = navigator.platform.toLowerCase().includes('mac') ? 'mac' : 'other'

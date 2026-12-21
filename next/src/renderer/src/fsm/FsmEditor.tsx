@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { run } from '../actions'
 import { useStore, type MachineTab } from '../store'
 import { t } from '../../../shared/i18n'
 import type { FsmState as FState, FsmTransition as FTrans } from '../protocol'
 import { machineEdit } from './machines'
+import { fitView } from './fit'
 
 type P = { x: number; y: number }
 type Sel = { kind: 'state' | 'trans'; i: number } | null
@@ -41,6 +42,14 @@ export function FsmEditor({ tab }: { tab: MachineTab }): React.JSX.Element {
   const setOffset = (p: P): void => setView(p)
 
   const editOp = (op: string, params: Record<string, unknown>): void => run(machineEdit(tab, op, params))
+
+  // An opened file shows its whole diagram, not a fixed part of it.
+  useLayoutEffect(() => {
+    if (!tab.fit || !svgRef.current) return
+    const r = svgRef.current.getBoundingClientRect()
+    const v = fitView(fsm, r.width, r.height)
+    useStore.getState().setMachine(tab.id, (m) => ({ view: v ?? m.view, fit: false }))
+  }, [tab.fit, tab.id, fsm])
 
   /** Adds a state at p and selects it, so its name can be typed at once. */
   const addState = (p: P): void => {

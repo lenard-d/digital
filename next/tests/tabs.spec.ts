@@ -21,7 +21,6 @@ test('many tabs scroll inside the title bar and ⌥⌘←/→ switch tabs', asyn
   const count = 20
   for (let i = 0; i < count; i++) {
     await command(app, 'new')
-    await win.locator('.tab').nth(i).waitFor()
   }
 
   // The window content keeps its width, so nothing moves under the traffic lights or off screen.

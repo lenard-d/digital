@@ -119,7 +119,6 @@ test('keys in an open sheet do not reach the circuit behind it', async () => {
 test('single-key menu shortcuts only run from a menu click, not from typed keys', async () => {
   const { app, win } = await launch()
   await command(app, 'new')
-  await win.locator('.canvas').waitFor()
   await expect.poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu()!.getMenuItemById('simStart')!.enabled)).toBe(true)
   // On macOS the menu gets keys the page did not handle, such as Space typed into a text field.
   const clickSimStart = (triggeredByAccelerator: boolean): Promise<void> =>
@@ -241,12 +240,20 @@ test('state machine file: the add button places a free state and focuses its nam
 test('state machine files open in their own tabs next to circuits', async () => {
   const { app, win } = await launch()
   await command(app, 'new')
-  await win.locator('.tab').first().waitFor()
   const file = require('node:path').resolve(__dirname, '../../src/main/fsm/rotDecoderMoore.fsm')
   await command(app, 'openPath', file)
   await expect(win.locator('.tab')).toHaveCount(2)
   await expect(win.locator('.tab.active')).toContainText('rotDecoderMoore.fsm')
   await expect(win.locator('.fsm-state')).toHaveCount(11)
+  // the view fits the whole diagram
+  await win.screenshot({ path: 'test-results/fsm-fit.png' })
+  const area = (await win.locator('.fsm-canvas').boundingBox())!
+  for (const b of await win.locator('.fsm-state .fsm-circle').evaluateAll((cs) => cs.map((c) => c.getBoundingClientRect().toJSON()))) {
+    expect(b.left).toBeGreaterThanOrEqual(area.x)
+    expect(b.top).toBeGreaterThanOrEqual(area.y)
+    expect(b.right).toBeLessThanOrEqual(area.x + area.width)
+    expect(b.bottom).toBeLessThanOrEqual(area.y + area.height)
+  }
   // no sheet over the window: the circuit tab is one click away
   await win.locator('.tab').first().click()
   await expect(win.locator('.canvas')).toBeVisible()
@@ -268,6 +275,10 @@ test('state machine files open in their own tabs next to circuits', async () => 
   await win.locator('.fsm-canvas').click({ position: { x: 5, y: 5 } })
   await win.keyboard.press('ControlOrMeta+z')
   await expect(win.locator('.fsm-state')).toHaveCount(11)
+  // back at the saved state, the tab is unchanged and ⌘W closes it without a question
+  await expect(win.locator('.tab.active')).not.toHaveClass(/modified/)
+  await win.keyboard.press('ControlOrMeta+w')
+  await expect(win.locator('.tab')).toHaveCount(1)
   await quit(app)
 })
 
