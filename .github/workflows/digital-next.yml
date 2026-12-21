@@ -32,12 +32,17 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: Tests (upstream suite, sidecar, file compatibility) and PDF manual
-        run: xvfb-run mvn -B -Pno-git-rev -Dgit.commit.id.describe=${GITHUB_SHA::8} -Djacoco.skip=true test
+      # One Maven build for all platforms: the package jobs reuse the jar and the manual,
+      # so Maven Central is asked once per run (it answers bursts with HTTP 429).
+      - name: Tests (upstream suite, sidecar, file compatibility), PDF manual and Digital.jar
+        run: xvfb-run mvn -B -Pno-git-rev -Dgit.commit.id.describe=${GITHUB_SHA::8} -Djacoco.skip=true package
       - uses: actions/upload-artifact@v7
         with:
-          name: manual
-          path: target/docu/*.pdf
+          name: core
+          path: |
+            target/Digital.jar
+            target/docu/*.pdf
+          if-no-files-found: error
 
   package:
     name: Package (${{ matrix.os }})
@@ -58,11 +63,11 @@ jobs:
         working-directory: next
     steps:
       - uses: actions/checkout@v7
+      # Java only for jlink (trimmed runtime); the jar comes from the core job.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
       - uses: pnpm/action-setup@v6
         with:
           version: 11
@@ -74,10 +79,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8
         with:
-          name: manual
-          path: target/docu
-      - name: Java core (Digital.jar with the sidecar) and examples
-        run: node scripts/build-sidecar.mjs
+          name: core
+          path: target
+      - name: Java core (Digital.jar from the core job) and examples
+        run: node scripts/build-sidecar.mjs --prebuilt
       - name: Java runtime for this platform (jlink)
         run: node scripts/build-runtime.mjs
       - run: pnpm typecheck
