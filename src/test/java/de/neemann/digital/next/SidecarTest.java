@@ -121,6 +121,57 @@ public class SidecarTest extends TestCase {
         assertTrue(call("sim.stop", p("docId", a)).has("elements"));
     }
 
+    /** After auto save the opened version is still reachable, and undo brings the changes back. */
+    public void testRevertToOpenedVersion() throws Exception {
+        File file = new File(Files.createTempDirectory("dn-revert").toFile(), "a.dig");
+        int a = call("doc.new", p()).getInt("docId");
+        call("doc.insertElement", p("docId", a, "name", "And", "x", 100, "y", 100));
+        call("doc.save", p("docId", a, "path", file.getPath()));
+        call("doc.close", p("docId", a));
+
+        JSONObject s = call("doc.open", p("path", file.getPath()));
+        int doc = s.getInt("docId");
+        assertFalse(s.getBoolean("canRevert"));
+        call("doc.insertElement", p("docId", doc, "name", "Or", "x", 200, "y", 100));
+        s = call("doc.save", p("docId", doc, "path", file.getPath(), "ifUnchanged", true));
+        assertTrue(s.getBoolean("canRevert"));
+        assertEquals(2, s.getJSONArray("elements").length());
+
+        s = call("doc.revert", p("docId", doc, "label", "Zurück"));
+        assertEquals(1, s.getJSONArray("elements").length());
+        assertEquals("And", s.getJSONArray("elements").getJSONObject(0).getString("name"));
+        assertTrue(s.getBoolean("modified"));
+        assertEquals("Zurück", s.getString("undoLabel"));
+
+        s = call("doc.undo", p("docId", doc));
+        assertEquals(2, s.getJSONArray("elements").length());
+        s = call("doc.redo", p("docId", doc));
+        assertEquals(1, s.getJSONArray("elements").length());
+
+        int fresh = call("doc.new", p()).getInt("docId");
+        assertFalse(call("doc.insertElement", p("docId", fresh, "name", "And", "x", 0, "y", 0)).getBoolean("canRevert"));
+    }
+
+    public void testRevertStateMachineToOpenedVersion() throws Exception {
+        File file = new File(Files.createTempDirectory("dn-revert").toFile(), "a.fsm");
+        int m = call("fsm.new", p()).getInt("fsmId");
+        call("fsm.edit", p("fsmId", m, "op", "addState", "x", 0, "y", 0));
+        call("fsm.save", p("fsmId", m, "path", file.getPath()));
+
+        JSONObject s = call("fsm.open", p("path", file.getPath()));
+        int fsm = s.getInt("fsmId");
+        assertFalse(s.getBoolean("canRevert"));
+        call("fsm.edit", p("fsmId", fsm, "op", "addState", "x", 100, "y", 0));
+        s = call("fsm.save", p("fsmId", fsm, "path", file.getPath(), "ifUnchanged", true));
+        assertTrue(s.getBoolean("canRevert"));
+        assertEquals(2, s.getJSONArray("states").length());
+
+        s = call("fsm.revert", p("fsmId", fsm));
+        assertEquals(1, s.getJSONArray("states").length());
+        assertTrue(s.getBoolean("modified"));
+        assertEquals(2, call("fsm.undo", p("fsmId", fsm)).getJSONArray("states").length());
+    }
+
     public void testEditUndoSave() throws Exception {
         JSONObject s = call("doc.new", p());
         int doc = s.getInt("docId");

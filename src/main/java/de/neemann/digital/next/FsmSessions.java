@@ -46,6 +46,8 @@ public final class FsmSessions {
         private final ArrayList<String> redo = new ArrayList<>();
         /** The machine as last opened or saved; "modified" compares against it, so undo back to it is clean. */
         private String saved;
+        /** The machine as it was on disk when it was opened, in the file format; null for a new one. */
+        private String opened;
 
         private boolean isModified() throws IOException {
             return !xml(fsm).equals(saved);
@@ -72,6 +74,7 @@ public final class FsmSessions {
             s.file = new File(p.getString("path"));
             s.fsm = FSM.loadFSM(s.file);
             s.saved = xml(s.fsm);
+            s.opened = s.saved;
             s.stamp = s.file.lastModified();
             s.size = s.file.length();
             return f.add(s);
@@ -89,6 +92,14 @@ public final class FsmSessions {
             s.size = target.length();
             s.file = target;
             s.saved = xml(s.fsm);
+            return f.describe(p.getInt(ID));
+        });
+        handlers.put("fsm.revert", p -> {
+            Session s = f.get(p);
+            if (s.opened != null) {
+                f.checkpoint(s);
+                s.fsm = fromXml(s.opened);
+            }
             return f.describe(p.getInt(ID));
         });
         handlers.put("fsm.close", p -> {
@@ -269,6 +280,7 @@ public final class FsmSessions {
                 .put("modified", s.isModified())
                 .put("canUndo", !s.undo.isEmpty())
                 .put("canRedo", !s.redo.isEmpty())
+                .put("canRevert", s.opened != null && !s.undo.isEmpty())
                 .put("states", states)
                 .put("transitions", trans);
     }

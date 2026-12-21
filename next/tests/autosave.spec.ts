@@ -139,3 +139,36 @@ test('auto save never writes into the bundled examples', async () => {
   expect(statSync(EXAMPLE).mtimeMs).toBe(stamp)
   await quit(app)
 })
+
+const revertEnabled = (app: ElectronApplication): Promise<boolean | undefined> =>
+  app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('revertToOpened')?.enabled)
+
+test('revert to the opened version after auto save, and undo it', async () => {
+  const file = tempCircuit()
+  const { app, win } = await launch()
+  // A file in the current format: Digital Next writes older formats in the current one.
+  const example = read(file)
+  await open(app, win, file)
+  await edit(app)
+  await expect.poll(() => read(file)).not.toBe(example)
+  await command(app, 'closeTab')
+  await expect(win.locator('.tab')).toHaveCount(0)
+  const original = read(file)
+  await open(app, win, file)
+  await expect.poll(() => revertEnabled(app)).toBe(false)
+
+  await edit(app)
+  await expect.poll(() => read(file)).not.toBe(original)
+  const edited = read(file)
+  await expect.poll(() => revertEnabled(app)).toBe(true)
+
+  // The opened version comes back and auto save writes it.
+  await command(app, 'revertToOpened')
+  await expect(win.locator('.toast.info')).toBeVisible()
+  await expect.poll(() => read(file)).toBe(original)
+
+  // Undo brings the change back.
+  await command(app, 'undo')
+  await expect.poll(() => read(file)).toBe(edited)
+  await quit(app)
+})

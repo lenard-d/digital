@@ -59,6 +59,8 @@ public final class DocumentSession {
     private long loadedStamp;
     private long loadedSize;
     private final ArrayList<File> savedDuringSimulation = new ArrayList<>();
+    /** The circuit as it was on disk when it was opened; null for a new circuit. Never modified. */
+    private Circuit opened;
 
     /**
      * Creates a new document session
@@ -77,6 +79,7 @@ public final class DocumentSession {
             circuit = Circuit.loadCircuit(file, shapeFactory);
             loadedStamp = file.lastModified();
             loadedSize = file.length();
+            opened = circuit.createDeepCopy();
         } else
             circuit = new Circuit();
         this.file = file;
@@ -177,6 +180,45 @@ public final class DocumentSession {
     }
 
     /**
+     * @return true if the circuit was opened from a file and has changed since.
+     * Auto save writes changes at once, so this is the way back to the opened version.
+     */
+    public boolean canRevertToOpened() {
+        return opened != null && undo.undoAvailable();
+    }
+
+    /**
+     * Replaces the circuit with the version that was on disk when it was opened.
+     * It is a normal edit: undo brings the changes back.
+     *
+     * @param label the name of the step shown next to undo
+     * @throws ModifyException ModifyException
+     */
+    public void revertToOpened(String label) throws ModifyException {
+        if (opened == null)
+            return;
+        Circuit source = opened;
+        modify(new Modification<Circuit>() {
+            @Override
+            public void modify(Circuit c) {
+                Circuit copy = source.createDeepCopy();
+                c.getAttributes().getValuesFrom(copy.getAttributes());
+                c.getElements().clear();
+                for (VisualElement ve : copy.getElements())
+                    c.add(ve.setShapeFactory(shapeFactory));
+                c.getWires().clear();
+                c.add(copy.getWires());
+                c.setMeasurementOrdering(copy.getMeasurementOrdering());
+            }
+
+            @Override
+            public String toString() {
+                return label;
+            }
+        });
+    }
+
+    /**
      * Undo the last modification
      *
      * @throws ModifyException ModifyException
@@ -244,6 +286,7 @@ public final class DocumentSession {
         Circuit c = Circuit.loadCircuit(file, shapeFactory);
         loadedStamp = file.lastModified();
         loadedSize = file.length();
+        opened = c.createDeepCopy();
         undo.setInitial(c);
         version++;
         return true;

@@ -155,6 +155,15 @@ export async function closeAll(): Promise<boolean> {
   return true
 }
 
+/**
+ * Restores the circuit as it was on disk when it was opened. It is an edit like any
+ * other, so undo brings the changes back and auto save writes it.
+ */
+export async function revertToOpened(): Promise<void> {
+  if (!activeDoc()?.snapshot.canRevert) return
+  if (await edit('doc.revert', { label: t('revertToOpened') })) toast(t('reverted'))
+}
+
 export async function undo(): Promise<void> {
   await edit('doc.undo', {}, EMPTY_SEL)
 }
